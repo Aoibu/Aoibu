@@ -1,0 +1,42 @@
+name: فحص البيانات وتحديث sitemap و RSS
+
+# يعمل تلقائياً كلما عدّلت أي ملف داخل مجلد data/
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "scripts/build-feeds.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feeds
+  cancel-in-progress: true
+
+jobs:
+  feeds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: فحص ملفات JSON وتوليد الخرائط
+        run: node scripts/build-feeds.mjs
+
+      - name: حفظ التغييرات (إن وجدت)
+        run: |
+          if git diff --quiet -- sitemap.xml rss.xml; then
+            echo "لا تغييرات"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml rss.xml
+          git commit -m "تحديث تلقائي: sitemap.xml و rss.xml"
+          git push
