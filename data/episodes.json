@@ -1234,5 +1234,17 @@
       {"role": "الشارتين والروماجي", "name": "Ammar-Anime"},
       {"role": "الإنتاج", "name": "ABOODY-SUBS"}
     ]
+  },
+  {
+    "id": "1222",
+    "number": 1222,
+    "title": "لغز خزانة الكتب النادرة",
+    "type": "filler",
+    "date": "2026-12-06",
+    "poster": "assets/posters/episode-1222-mxc1oo8u.webp",
+    "drive": "https://drive.google.com/file/d/1PWRzHJt92aUSYlNLcjw_EsTtzTdmy45q/view?usp=drivesdk",
+    "mega": "https://mega.nz/file/oBY3yT7L#IYCCzUEi7naWYDDXEEQfEl6Wi06Pqgq-WgpwOVprD2s",
+    "raw": "https://nyaa.si/view/2193735",
+    "sub": "https://subsource.net/subtitle/detective-conan-season-0-1996/arabic/10295621"
   }
 ]
