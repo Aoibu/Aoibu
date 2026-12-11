@@ -151,7 +151,7 @@ admin.html            لوحة النشر (نشر/تعديل/حذف + البان
 congrats.html (تعليقاتكم للفريق), Vote.html, download.html, privacy-policy.html
 data/                 ← هنا كل البيانات (هذا فقط ما تعدّله عادةً)
 assets/css/main.css   التصميم (الألوان في أول الملف)
-assets/js/            أكواد الموقع
+assets/js/            أكواد الموقع (glass.js = محرك الزجاج السائل Liquid Glass)
 scripts/build-feeds.mjs  يولّد sitemap.xml و rss.xml تلقائياً
 Movie28/              صفحة الفيلم 28 الخاصة
 ```
