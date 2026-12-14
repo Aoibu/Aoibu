@@ -91,6 +91,7 @@
     if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
     return u;
   }
+  const isDirect = (u) => /\.(mp4|webm|m4v|mov|m3u8)(\?|#|$)/i.test(String(u || ""));
   function hostName(u) {
     const map = [["drive.google", "Google Drive"], ["mega.nz", "Mega"], ["mediafire", "MediaFire"], ["gofile", "Gofile"], ["tokyoinsider", "TokyoInsider"], ["streamtape", "Streamtape"], ["4shared", "4Shared"], ["4s.io", "4Shared"], ["subsource", "Subsource"], ["subdl", "SubDL"], ["nyaa", "Nyaa"], ["wistia", "Wistia"], ["vimeo", "Vimeo"], ["movearnpre", "EarnVids"], ["mivalyo", "EarnVids"], ["jumpshare", "Jumpshare"], ["youtube", "YouTube"], ["cubari", "Cubari"]];
     const hit = map.find(([k]) => String(u).includes(k));
@@ -105,6 +106,11 @@
     it.id = String(it.id);
     if (it.number == null) it.number = parseFloat(it.id.replace(/[^\d.]/g, "")) || 0;
     const servers = [], downloads = [], soft = [];
+    /* سيرفر أويبو: رابط فيديو مباشر يشتغل على المشغّل الخاص (بدون إعلانات) */
+    if (it.video) {
+      servers.push({ name: "سيرفر أويبو", note: it.videoNote || "بدون إعلانات", url: String(it.video).trim(), direct: true });
+      if (!/\.m3u8(\?|$)/i.test(it.video)) downloads.push({ host: "سيرفر أويبو", quality: it.videoNote || it.quality || "تحميل مباشر", url: String(it.video).trim() });
+    }
     if (it.drive) {
       servers.push({ name: "Google Drive", note: "متعدد الجودات", url: toEmbed(it.drive) });
       downloads.push({ host: "Google Drive", quality: it.quality || "1080p", url: it.drive });
@@ -113,7 +119,7 @@
       servers.push({ name: "Mega", note: it.quality || "1080p", url: toEmbed(it.mega) });
       downloads.push({ host: "Mega", quality: it.quality || "1080p", url: it.mega });
     }
-    (it.servers || []).forEach((s) => s && s.url && servers.push({ name: s.name || hostName(s.url), note: s.note || "", url: toEmbed(s.url) }));
+    (it.servers || []).forEach((s) => s && s.url && servers.push({ name: s.name || hostName(s.url), note: s.note || "", url: toEmbed(s.url), direct: isDirect(s.url) }));
     (it.downloads || []).forEach((d) => d && d.url && downloads.push({ host: d.host || hostName(d.url), quality: d.quality || d.format || "", url: d.url }));
     if (it.raw) soft.push({ label: "الفيديو الخام (RAW)", kind: "raw", url: it.raw });
     if (it.sub) soft.push({ label: "ملف الترجمة (ASS)", kind: "sub", url: it.sub });
@@ -414,5 +420,5 @@
   const ready = new Promise((r) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r) : r()));
   const siteReady = ready.then(init);
 
-  window.Aoibu = { glass, narrow, $, $$, esc, icon, norm, store, qs, TYPES, expand, describeJSONError, loadJSON, loadLibrary, loadSite, siteReady, showDataError, history, fmtDate, isNew, card, typeBadge, tagBadges, reveal, toast, share, byNumber, byDateDesc, hostName, toEmbed, openSearch, DataError };
+  window.Aoibu = { glass, narrow, $, $$, esc, icon, norm, store, qs, TYPES, expand, describeJSONError, loadJSON, loadLibrary, loadSite, siteReady, showDataError, history, fmtDate, isNew, card, typeBadge, tagBadges, reveal, toast, share, byNumber, byDateDesc, hostName, toEmbed, isDirect, openSearch, DataError };
 })();

@@ -48,7 +48,7 @@
 
   /* ---------- البناء ---------- */
   const servers = item._servers;
-  const prefer = A.store.get("server", "");
+  const prefer = A.store.get("srv", ""); // يُحفظ فقط عند اختيار المشاهد لسيرفر بنفسه
   let current = Math.max(0, servers.findIndex((s) => s.name === prefer));
   const credits = item.credits === "default" ? site.defaultCredits || [] : Array.isArray(item.credits) ? item.credits : [];
   const team = site.team || {};
@@ -154,24 +154,36 @@
   /* ---------- المشغّل ---------- */
   const g = {}; // مكونات الزجاج بعد جاهزيتها
   const player = $("#player");
-  function load(i) {
+  let own = null; // المشغّل الخاص الحالي
+  function load(i, opts = {}) {
     const s = servers[i]; if (!s) return;
     current = i;
     $$(".server-btn").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.server === i)));
     if (g.servers) g.servers.update({ value: String(i) });
-    const isFile = /\.(mp4|webm|m3u8)(\?|$)/i.test(s.url);
-    player.innerHTML = `<div class="player-loading"><div class="spinner"></div></div>` + (isFile
-      ? `<video src="${esc(s.url)}" controls autoplay playsinline ${item.poster ? `poster="${esc(item.poster)}"` : ""}></video>`
-      : `<iframe src="${esc(s.url)}" title="${esc(label)} — ${esc(s.name)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe>`);
-    const media = $("iframe, video", player);
-    media.addEventListener(isFile ? "loadeddata" : "load", () => { const l = $(".player-loading", player); if (l) l.remove(); }, { once: true });
+    if (own) { own.destroy(); own = null; }
+    if (s.direct && A.player) {
+      player.innerHTML = "";
+      own = A.player(player, {
+        src: s.url, poster: item.poster, id: `${item.kind}:${item.id}`, title: item._title, badge: label, autoplay: opts.autoplay !== false,
+        next: next ? { title: `${kindWord} ${isMovie ? "التالي" : "التالية"}: ${next._title}`, url: next._url } : null,
+        onWatched: () => { if (!A.history.isWatched(item.kind, item.id)) setWatched(true, true); },
+        onError: servers.length > 1 ? () => { const n = (i + 1) % servers.length; A.toast(`تم التحويل إلى ${servers[n].name}`); load(n); } : null,
+      });
+      if (opts.focus !== false) own.el.focus({ preventScroll: true });
+      return;
+    }
+    player.innerHTML = `<div class="player-loading"><div class="spinner"></div></div><iframe src="${esc(s.url)}" title="${esc(label)} — ${esc(s.name)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe>`;
+    const media = $("iframe", player);
+    media.addEventListener("load", () => { const l = $(".player-loading", player); if (l) l.remove(); }, { once: true });
     setTimeout(() => { const l = $(".player-loading", player); if (l) l.remove(); }, 8000);
-    A.store.set("server", s.name);
     if (!A.history.isWatched(item.kind, item.id)) setWatched(true, true);
   }
+  const pick = (i) => { A.store.set("srv", servers[i] ? servers[i].name : ""); load(i); };
   const cover = $("#player-cover");
   if (cover) cover.addEventListener("click", () => load(current));
-  $$(".server-btn").forEach((b) => b.addEventListener("click", () => load(+b.dataset.server)));
+  $$(".server-btn").forEach((b) => b.addEventListener("click", () => pick(+b.dataset.server)));
+  /* جاي من «الحلقة التالية» داخل المشغّل: نبدأ مباشرة */
+  if (A.qs("play") === "1" && servers[current] && servers[current].direct) load(current);
 
   /* ---------- الأزرار ---------- */
   const wBtn = $("#watched-btn");
@@ -315,10 +327,11 @@
   A.glass((LG) => {
     const sv = $("#server-slot");
     if (sv && servers.length) {
-      const fits = servers.length <= 4 && servers.every((s) => s.name.length <= 22);
+      const small = A.narrow(560);
+      const fits = servers.length <= (small ? 3 : 4) && servers.every((s) => s.name.length <= 22);
       g.servers = fits
-        ? LG.tabs(sv, { ariaLabel: "اختيار السيرفر", size: "md", value: String(current), options: servers.map((s, i) => ({ value: String(i), label: s.name, count: s.note || undefined })), onChange: (v) => load(+v) })
-        : LG.select(sv, { label: "السيرفر", value: String(current), className: A.narrow(560) ? "w-full" : "w-64", options: servers.map((s, i) => ({ value: String(i), label: s.note ? `${s.name} · ${s.note}` : s.name })), onChange: (v) => load(+v) });
+        ? LG.tabs(sv, { ariaLabel: "اختيار السيرفر", size: "md", value: String(current), options: servers.map((s, i) => ({ value: String(i), label: s.name, count: (!small && s.note) || undefined })), onChange: (v) => pick(+v) })
+        : LG.select(sv, { label: "السيرفر", value: String(current), className: A.narrow(560) ? "w-full" : "w-64", options: servers.map((s, i) => ({ value: String(i), label: s.note ? `${s.name} · ${s.note}` : s.name })), onChange: (v) => pick(+v) });
       sv.classList.add("is-glass");
       if (!fits) { const lb = sv.closest(".server-bar") && sv.closest(".server-bar").querySelector(".label"); if (lb) lb.hidden = true; }
     }

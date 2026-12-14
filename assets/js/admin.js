@@ -251,6 +251,7 @@
       return o;
     }
     if (s("poster")) o.poster = s("poster");
+    if (s("video")) o.video = s("video");
     if (s("drive")) o.drive = s("drive");
     if (s("mega")) o.mega = s("mega");
     const sv = rServers.get().filter((x) => x.url); if (sv.length) o.servers = sv.map((x) => ({ name: x.name || A.hostName(x.url), url: x.url }));
@@ -268,7 +269,7 @@
     return o;
   }
   /* عند التعديل: نحافظ على أي حقول إضافية قديمة غير موجودة في النموذج */
-  const MANAGED = ["id", "number", "title", "type", "titleEn", "year", "special", "tags", "translator", "date", "reader", "poster", "drive", "mega", "servers", "downloads", "raw", "sub", "softsub", "trailer", "story", "note", "credits"];
+  const MANAGED = ["id", "number", "title", "type", "titleEn", "year", "special", "tags", "translator", "date", "reader", "poster", "video", "drive", "mega", "servers", "downloads", "raw", "sub", "softsub", "trailer", "story", "note", "credits"];
   function merge(orig, fresh) {
     const out = Object.assign({}, fresh);
     Object.keys(orig || {}).forEach((k) => { if (!MANAGED.includes(k)) out[k] = orig[k]; });
@@ -283,10 +284,11 @@
     if (dup && (!editing || editing.id.toLowerCase() !== o.id.toLowerCase())) errs.push(`الرقم ${o.id} موجود مسبقاً — استخدم «إدارة المنشور» لتعديله`);
     if (kind !== "manga" && !o.title) errs.push("العنوان مطلوب");
     if (kind === "manga" && !o.reader) errs.push("رابط القارئ مطلوب");
-    if (kind !== "manga" && !o.drive && !o.mega && !(o.servers || []).length) errs.push("أضف رابط Drive أو Mega أو سيرفر واحد على الأقل");
+    if (kind !== "manga" && !o.video && !o.drive && !o.mega && !(o.servers || []).length) errs.push("أضف رابطاً مباشراً أو Drive أو Mega أو سيرفر واحد على الأقل");
+    if (o.video && !A.isDirect(o.video)) warns.push("الرابط المباشر المفروض ينتهي بـ ‎.mp4 أو ‎.m3u8 — روابط صفحات المشاركة لا تشتغل على المشغّل الخاص");
     if (o.drive && !/drive\.google\.com\/(file\/d\/|open\?id=)/.test(o.drive)) warns.push("رابط Drive غير معتاد (المفروض يحتوي drive.google.com/file/d/)");
     if (o.mega && !/mega\.nz\/(file|embed)\//.test(o.mega)) warns.push("رابط Mega المفروض يكون بصيغة mega.nz/file/…");
-    ["poster", "drive", "mega", "raw", "sub", "reader", "trailer"].forEach((k) => { if (o[k] && !/^https?:\/\//.test(o[k]) && !(k === "poster" && /^assets\//.test(o[k]))) errs.push(`الرابط في «${k}» يجب أن يبدأ بـ https://`); });
+    ["poster", "video", "drive", "mega", "raw", "sub", "reader", "trailer"].forEach((k) => { if (o[k] && !/^https?:\/\//.test(o[k]) && !(k === "poster" && /^assets\//.test(o[k]))) errs.push(`الرابط في «${k}» يجب أن يبدأ بـ https://`); });
     if (kind !== "manga" && !o.poster) warns.push("ما في صورة — يُفضّل إضافة صورة للحلقة");
     return { errs, warns };
   }
@@ -471,7 +473,7 @@
     setTab("publish"); setKind(k, true); resetForm();
     editing = { kind: k, id: String(it.id) };
     F("id").value = it.id;
-    ["title", "titleEn", "year", "date", "poster", "drive", "mega", "raw", "sub", "trailer", "story", "note", "reader", "translator"].forEach((f) => { if (F(f)) F(f).value = it[f] != null ? it[f] : ""; });
+    ["title", "titleEn", "year", "date", "poster", "video", "drive", "mega", "raw", "sub", "trailer", "story", "note", "reader", "translator"].forEach((f) => { if (F(f)) F(f).value = it[f] != null ? it[f] : ""; });
     F("tags").value = (it.tags || []).join("، ");
     if (k === "episode") $$('input[name="type"]', form).forEach((r) => (r.checked = r.value === (it.type || "filler")));
     rServers.set(it.servers); rSoft.set(it.softsub);
@@ -554,7 +556,7 @@
       else if (ids[String(x.id).toLowerCase()]) issues.push(`${where}: الرقم مكرر`); else ids[String(x.id).toLowerCase()] = 1;
       if (name !== "manga") {
         if (!x.title) issues.push(`${where}: لا يوجد عنوان`);
-        if (!x.drive && !x.mega && !(x.servers || []).length) issues.push(`${where}: لا يوجد سيرفر مشاهدة`);
+        if (!x.video && !x.drive && !x.mega && !(x.servers || []).length) issues.push(`${where}: لا يوجد سيرفر مشاهدة`);
         if (name === "episodes" && x.type && !A.TYPES[x.type]) issues.push(`${where}: النوع "${x.type}" غير معروف`);
       } else if (!x.reader) issues.push(`${where}: لا يوجد رابط قارئ`);
     });
