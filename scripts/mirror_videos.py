@@ -129,7 +129,7 @@ def download(url, dest):
     os.makedirs(dest, exist_ok=True)
     before = set(os.listdir(dest))
     if drive_id(url):
-        run(["gdown", "--fuzzy", "--quiet", "--continue", f"https://drive.google.com/uc?id={drive_id(url)}", "-O", dest + "/"])
+        run(["gdown", "--quiet", "--continue", drive_id(url), "-O", dest + "/"])
     else:
         run(["megatools", "dl", "--no-progress", "--path", dest, url])
     files = [f for f in set(os.listdir(dest)) - before if not f.endswith((".part", ".megatmp"))]
