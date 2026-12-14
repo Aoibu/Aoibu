@@ -344,7 +344,24 @@
       countT = setInterval(() => { n -= 1; $(".ap-count").textContent = n; if (n <= 0) { clearInterval(countT); goNext(); } }, 1000);
     });
     v.addEventListener("seeking", cancelNext);
-    v.addEventListener("error", () => { if (!hls) fail(); });
+    /* روابط مؤقتة (مثل GitHub) تنتهي صلاحيتها أثناء المشاهدة: نعيد التحميل ونكمل من نفس الثانية بصمت */
+    let lastGood = 0, recovers = 0, recovering = false;
+    const mark = () => { if (v.currentTime > 0 && !recovering) lastGood = v.currentTime; };
+    v.addEventListener("timeupdate", mark);
+    v.addEventListener("seeking", mark);
+    v.addEventListener("playing", () => { recovers = 0; recovering = false; });
+    v.addEventListener("error", () => {
+      if (hls) return;
+      if (lastGood > 0 && recovers < 3) {
+        recovers += 1; recovering = true;
+        const at = lastGood, go = !root.classList.contains("is-paused");
+        root.classList.add("is-loading");
+        v.removeAttribute("src"); v.load(); setSource();
+        v.addEventListener("loadedmetadata", () => { v.currentTime = at; $(".ap-resume").hidden = true; if (go) play(); }, { once: true });
+        return;
+      }
+      fail();
+    });
     document.addEventListener("fullscreenchange", syncFull);
     document.addEventListener("webkitfullscreenchange", syncFull);
     saveT = setInterval(() => savePos(false), 5000);
