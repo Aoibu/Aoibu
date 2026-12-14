@@ -107,7 +107,7 @@
     if (it.number == null) it.number = parseFloat(it.id.replace(/[^\d.]/g, "")) || 0;
     const servers = [], downloads = [], soft = [];
     /* سيرفر أويبو: رابط فيديو مباشر يشتغل على المشغّل الخاص (بدون إعلانات) */
-    if (it.video) {
+    if (it.video && /^https?:\/\//i.test(it.video)) {
       servers.push({ name: "سيرفر أويبو", note: it.videoNote || "بدون إعلانات", url: String(it.video).trim(), direct: true });
       if (!/\.m3u8(\?|$)/i.test(it.video)) downloads.push({ host: "سيرفر أويبو", quality: it.videoNote || it.quality || "تحميل مباشر", url: String(it.video).trim() });
     }

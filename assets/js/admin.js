@@ -218,6 +218,7 @@
     F("date").value = today();
     F("id").value = nextId(kind);
     F("defaultCredits").checked = true;
+    ownState = ""; F("mirror").checked = true; showOwn();
     $("#poster-prev").innerHTML = "";
     $("#editing-bar").hidden = true;
     $("#publish-btn .lbl").textContent = "نشر";
@@ -229,6 +230,64 @@
     const t = form.querySelector('input[name="type"]:checked');
     if (g.type && t) g.type.update({ value: t.value });
     if (g.credits) g.credits.update({ checked: F("defaultCredits").checked });
+    if (g.mirror) g.mirror.update({ checked: F("mirror").checked });
+  }
+
+  /* ---------------- سيرفر أويبو: نسخ تلقائي أو رفع من الجهاز (GitHub Releases) ---------------- */
+  let ownState = ""; // قيمة video الأصلية عند التعديل (auto / failed / رابط)
+  function mirrorSource(drive, mega, downloads) {
+    return !!(drive || mega || (downloads || []).some((d) => d && /drive\.google|mega\.nz/.test(d.url || "")));
+  }
+  const vStatus = $("#vid-status");
+  function status(html, cls) { vStatus.hidden = !html; vStatus.className = "own-status" + (cls ? " " + cls : ""); vStatus.innerHTML = html || ""; }
+  function showOwn() {
+    const has = /^https?:/.test(F("video").value.trim());
+    $("#mirror-wrap").hidden = has; $(".own-or", form).hidden = has;
+    if (g.mirror) g.mirror.update({ checked: F("mirror").checked });
+    if (has) return status("");
+    if (ownState === "auto") status("⏳ جاري نسخ هذه الحلقة لسيرفر أويبو… (تظهر تلقائياً بالموقع لما تجهز)");
+    else if (ownState === "failed") status("❌ تعذّر النسخ التلقائي آخر مرة — تأكد إن رابط Drive أو Mega عام (أي شخص لديه الرابط)، ثم فعّل الخيار واحفظ للمحاولة مجدداً، أو ارفع الملف من الجهاز.", "bad");
+    else if (!$("#vid-fetch").hidden) return;
+    else status("");
+  }
+  F("video").addEventListener("input", showOwn);
+  F("mirror").addEventListener("change", () => { showOwn(); update(); });
+  const tagOf = () => `v-${F("id").value.trim()}`;
+  $("#vid-up").addEventListener("click", () => {
+    const id = F("id").value.trim();
+    if (!id) return A.toast("اكتب الرقم أولاً", "warning");
+    const title = `${KIND_AR[kind]} ${id} — سيرفر أويبو`;
+    const u = `https://github.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/releases/new?tag=${encodeURIComponent(tagOf())}&title=${encodeURIComponent(title)}&prerelease=1&body=${encodeURIComponent("ملف المشاهدة المباشرة على موقع أويبو — لا تحذفه.")}`;
+    window.open(u, "_blank", "noopener");
+    $("#vid-fetch").hidden = false;
+    status(`<b>بالصفحة اللي انفتحت:</b><ol><li>اضغط <b>Attach binaries</b> واختر ملف الحلقة (MP4 — أقل من 2 جيجا).</li><li>انتظر يكمل الرفع، ثم اضغط <b>Publish release</b>.</li><li>ارجع هنا — الرابط ينجلب تلقائياً (أو اضغط «جلب الرابط»).</li></ol>`);
+    watchUpload();
+  });
+  let upTimer = 0;
+  function watchUpload() {
+    clearInterval(upTimer);
+    const started = Date.now();
+    upTimer = setInterval(() => { if (document.visibilityState === "visible") fetchOwn(true); if (Date.now() - started > 45 * 60e3) clearInterval(upTimer); }, 12000);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !$("#vid-fetch").hidden && !/^https?:/.test(F("video").value)) fetchOwn(true); });
+  $("#vid-fetch").addEventListener("click", () => fetchOwn(false));
+  async function fetchOwn(quiet) {
+    if (!me) { if (!quiet) A.toast("اربط اللوحة بـ GitHub أولاً"); return; }
+    try {
+      const rel = await gh.req(`/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/releases/tags/${encodeURIComponent(tagOf())}?t=${Date.now()}`, { cache: "no-store" });
+      const asset = (rel.assets || []).filter((x) => /\.(mp4|m4v|webm|mov)$/i.test(x.name) && x.state === "uploaded").sort((x, y) => y.size - x.size)[0];
+      if (!asset) { if (!quiet) status("الإصدار موجود بس ما بيه ملف فيديو (mp4) لحد الآن — تأكد إن الرفع كمل.", "bad"); return; }
+      clearInterval(upTimer);
+      F("video").value = asset.browser_download_url;
+      $("#vid-fetch").hidden = true;
+      status(`✓ تم جلب الرابط: <b dir="ltr">${esc(asset.name)}</b> (${Math.round(asset.size / 1048576)} ميغا) — اضغط «نشر».`, "ok");
+      $("#mirror-wrap").hidden = true; $(".own-or", form).hidden = true;
+      update();
+      if (quiet) A.toast("تم جلب رابط سيرفر أويبو ✓", "success");
+    } catch (e) {
+      if (quiet) return;
+      status(e.status === 404 ? "ما لقيت الإصدار بعد — تأكد إنك ضغطت <b>Publish release</b> بعد ما كمل الرفع." : "تعذّر الجلب: " + esc(ghError(e)), "bad");
+    }
   }
 
   function build() {
@@ -252,6 +311,7 @@
     }
     if (s("poster")) o.poster = s("poster");
     if (s("video")) o.video = s("video");
+    else if (F("mirror").checked && mirrorSource(s("drive"), s("mega"), rDownloads.get())) o.video = "auto";
     if (s("drive")) o.drive = s("drive");
     if (s("mega")) o.mega = s("mega");
     const sv = rServers.get().filter((x) => x.url); if (sv.length) o.servers = sv.map((x) => ({ name: x.name || A.hostName(x.url), url: x.url }));
@@ -284,11 +344,13 @@
     if (dup && (!editing || editing.id.toLowerCase() !== o.id.toLowerCase())) errs.push(`الرقم ${o.id} موجود مسبقاً — استخدم «إدارة المنشور» لتعديله`);
     if (kind !== "manga" && !o.title) errs.push("العنوان مطلوب");
     if (kind === "manga" && !o.reader) errs.push("رابط القارئ مطلوب");
-    if (kind !== "manga" && !o.video && !o.drive && !o.mega && !(o.servers || []).length) errs.push("أضف رابطاً مباشراً أو Drive أو Mega أو سيرفر واحد على الأقل");
-    if (o.video && !A.isDirect(o.video)) warns.push("الرابط المباشر المفروض ينتهي بـ ‎.mp4 أو ‎.m3u8 — روابط صفحات المشاركة لا تشتغل على المشغّل الخاص");
+    const own = /^https?:/.test(o.video || "");
+    if (kind !== "manga" && !own && !o.drive && !o.mega && !(o.servers || []).length) errs.push("أضف رابطاً مباشراً أو Drive أو Mega أو سيرفر واحد على الأقل");
+    if (kind !== "manga" && F("mirror").checked && !own && !mirrorSource(o.drive, o.mega, o.downloads)) warns.push("النسخ التلقائي لسيرفر أويبو يحتاج رابط Drive أو Mega");
+    if (own && !A.isDirect(o.video)) warns.push("الرابط المباشر المفروض ينتهي بـ ‎.mp4 أو ‎.m3u8 — روابط صفحات المشاركة لا تشتغل على المشغّل الخاص");
     if (o.drive && !/drive\.google\.com\/(file\/d\/|open\?id=)/.test(o.drive)) warns.push("رابط Drive غير معتاد (المفروض يحتوي drive.google.com/file/d/)");
     if (o.mega && !/mega\.nz\/(file|embed)\//.test(o.mega)) warns.push("رابط Mega المفروض يكون بصيغة mega.nz/file/…");
-    ["poster", "video", "drive", "mega", "raw", "sub", "reader", "trailer"].forEach((k) => { if (o[k] && !/^https?:\/\//.test(o[k]) && !(k === "poster" && /^assets\//.test(o[k]))) errs.push(`الرابط في «${k}» يجب أن يبدأ بـ https://`); });
+    ["poster", "video", "drive", "mega", "raw", "sub", "reader", "trailer"].forEach((k) => { if (o[k] && !(k === "video" && /^(auto|failed)$/.test(o[k])) && !/^https?:\/\//.test(o[k]) && !(k === "poster" && /^assets\//.test(o[k]))) errs.push(`الرابط في «${k}» يجب أن يبدأ بـ https://`); });
     if (kind !== "manga" && !o.poster) warns.push("ما في صورة — يُفضّل إضافة صورة للحلقة");
     return { errs, warns };
   }
@@ -388,6 +450,7 @@
   function announce(r) {
     const url = (r.k === "manga" ? "read.html?id=" : "watch.html?id=") + encodeURIComponent(r.o.id);
     window.LG.toast.success(r.edited ? "تم حفظ التعديلات" : "تم النشر بنجاح", { description: `${KIND_AR[r.k]} ${r.o.id}${r.o.title ? " — " + r.o.title : ""}`, action: { label: "فتح", onAction: () => window.open(url, "_blank", "noopener") } });
+    if (r.o.video === "auto") window.LG.toast.info("سيرفر أويبو: بدأ نسخ الحلقة", { description: "تجهز خلال 10–30 دقيقة وتظهر بالموقع تلقائياً." });
     window.LG.toast.promise(waitLive(r.o, r.edited, FILES[r.k]), { loading: "جاري تحديث الموقع… (أقل من دقيقتين عادةً)", success: "ظهرت الآن على الموقع للجميع 🎉", error: "تم الحفظ على GitHub ✓ — إذا ما ظهرت، شيّك تبويب Actions" });
     setTimeout(() => { if (!editing || r.edited) { resetForm(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, 2600);
   }
@@ -413,6 +476,7 @@
     $("#done-body").innerHTML = `<div style="font-size:56px;line-height:1">✅</div>
       <h2 style="font-size:24px;margin:10px 0 6px">${edited ? "تم حفظ التعديلات" : "تم النشر بنجاح"}</h2>
       <p style="color:var(--text-2)">${KIND_AR[kind]} <b>${esc(o.id)}</b>${o.title ? ` — ${esc(o.title)}` : ""}</p>
+      ${o.video === "auto" ? `<p class="hint">⏳ سيرفر أويبو: جاري نسخ الحلقة (10–30 دقيقة) — تظهر بالموقع تلقائياً.</p>` : ""}
       <div class="live" id="live"><span class="spinner" style="width:18px;height:18px;border-width:2px"></span> جاري تحديث الموقع… (عادةً أقل من دقيقتين)</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px">
         <a class="btn btn-primary" href="${url}" target="_blank" rel="noopener">${icon("external")} فتح في الموقع</a>
@@ -446,7 +510,7 @@
     const items = (data[mKind] || []).map((x, i) => A.expand(Object.assign({ _i: i }, x), mKind)).filter((x) => !q || x._search.includes(q)).sort((a, b) => b.number - a.number || b._i - a._i);
     box.innerHTML = items.length ? items.map((x) => `<div class="m-row">
       <span class="thumb">${x.kind === "manga" ? `<span>${x.special ? "★" : esc(x.number)}</span>` : x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
-      <span class="info"><b>${esc(x.kind === "episode" ? x.id + " — " + x._title : x._title)}</b><span>${esc(x.kind === "episode" ? (A.TYPES[x.type] || {}).label || "" : x.kind === "movie" ? "فيلم" : "مانجا")}${x.date ? " • " + esc(x.date) : ""}</span></span>
+      <span class="info"><b>${esc(x.kind === "episode" ? x.id + " — " + x._title : x._title)}</b>${x.kind === "manga" ? "" : /^https?:/.test(x.video || "") ? '<span class="m-own ok">▶ أويبو</span>' : x.video === "auto" ? '<span class="m-own wait">⏳ نسخ</span>' : x.video === "failed" ? '<span class="m-own bad">⚠ فشل النسخ</span>' : ""}<span>${esc(x.kind === "episode" ? (A.TYPES[x.type] || {}).label || "" : x.kind === "movie" ? "فيلم" : "مانجا")}${x.date ? " • " + esc(x.date) : ""}</span></span>
       <a class="icon-btn" href="${x._url}" target="_blank" rel="noopener" aria-label="فتح">${icon("eye")}</a>
       <button class="icon-btn" type="button" data-edit="${esc(x.id)}" aria-label="تعديل" title="تعديل">✏️</button>
       <button class="icon-btn" type="button" data-del="${esc(x.id)}" aria-label="حذف" title="حذف">🗑️</button></div>`).join("") : `<div class="empty-state">لا توجد نتائج</div>`;
@@ -473,7 +537,11 @@
     setTab("publish"); setKind(k, true); resetForm();
     editing = { kind: k, id: String(it.id) };
     F("id").value = it.id;
+    ownState = it.video || "";
+    F("mirror").checked = it.video === "auto";
     ["title", "titleEn", "year", "date", "poster", "video", "drive", "mega", "raw", "sub", "trailer", "story", "note", "reader", "translator"].forEach((f) => { if (F(f)) F(f).value = it[f] != null ? it[f] : ""; });
+    if (/^(auto|failed)$/.test(it.video || "")) F("video").value = "";
+    showOwn();
     F("tags").value = (it.tags || []).join("، ");
     if (k === "episode") $$('input[name="type"]', form).forEach((r) => (r.checked = r.value === (it.type || "filler")));
     rServers.set(it.servers); rSoft.set(it.softsub);
@@ -556,7 +624,7 @@
       else if (ids[String(x.id).toLowerCase()]) issues.push(`${where}: الرقم مكرر`); else ids[String(x.id).toLowerCase()] = 1;
       if (name !== "manga") {
         if (!x.title) issues.push(`${where}: لا يوجد عنوان`);
-        if (!x.video && !x.drive && !x.mega && !(x.servers || []).length) issues.push(`${where}: لا يوجد سيرفر مشاهدة`);
+        if (!/^https?:/.test(x.video || "") && !x.drive && !x.mega && !(x.servers || []).length) issues.push(`${where}: لا يوجد سيرفر مشاهدة`);
         if (name === "episodes" && x.type && !A.TYPES[x.type]) issues.push(`${where}: النوع "${x.type}" غير معروف`);
       } else if (!x.reader) issues.push(`${where}: لا يوجد رابط قارئ`);
     });
@@ -609,6 +677,8 @@
       onChange: (v) => { const r = form.querySelector(`input[name="type"][value="${v}"]`); if (r) { r.checked = true; fire(r); } } });
     const credLabel = F("defaultCredits").closest("label");
     g.credits = LG.checkbox(shadow(credLabel), { checked: F("defaultCredits").checked, label: "استخدم الطاقم الافتراضي للفريق", onChange: (v) => { F("defaultCredits").checked = v; fire(F("defaultCredits")); } });
+    const mirLabel = $("#mirror-wrap");
+    g.mirror = LG.checkbox(shadow($("label", mirLabel)), { checked: F("mirror").checked, label: "انسخ الحلقة تلقائياً لسيرفر أويبو من Drive أو Mega", onChange: (v) => { F("mirror").checked = v; fire(F("mirror")); } });
     const pubHost = document.createElement("div"); pubHost.className = "lg-publish"; $("#publish-btn").after(pubHost); $("#publish-btn").hidden = true;
     g.publish = LG.action(pubHost, { label: editing ? "حفظ التعديلات" : "نشر", pendingLabel: "جاري النشر", successLabel: "تم النشر", errorLabel: "ما تم النشر — اضغط للمحاولة", material: "tinted", className: "bg-[#2f6bff] text-white" + (A.narrow(560) ? " w-full" : ""), size: "lg", resetAfter: 2400, disabled: $("#publish-btn").disabled, onAction: async () => announce(await publish()) });
     g.mkinds = LG.tabs($("#manage-kinds"), { ariaLabel: "نوع المنشور", size: "md", value: mKind, options: [{ value: "episode", label: "الحلقات" }, { value: "movie", label: "الأفلام" }, { value: "manga", label: "المانجا" }], onChange: (v) => { mKind = v; renderManage(); } });

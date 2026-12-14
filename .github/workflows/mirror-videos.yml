@@ -1,0 +1,62 @@
+name: نسخ الحلقات إلى سيرفر أويبو
+
+# يشتغل تلقائياً بعد النشر من لوحة التحكم إذا اخترت «انسخها لسيرفر أويبو» (video = "auto").
+# ويمكن تشغيله يدوياً من Actions لنسخ حلقات قديمة: 1223 أو 1200-1223 أو M28 أو all
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/episodes.json"
+      - "data/movies.json"
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "أرقام الحلقات/الأفلام (مثال: 1223 أو 1200-1223 أو M28 أو all) — فارغ = المنتظرة فقط"
+        required: false
+        default: ""
+      force:
+        description: "إعادة الرفع حتى لو للحلقة رابط مباشر"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-videos
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: هل توجد حلقات للنسخ؟
+        id: check
+        env:
+          IDS: ${{ inputs.ids }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: python3 scripts/mirror_videos.py --check --ids "$IDS" $FORCE
+
+      - name: تثبيت الأدوات
+        if: steps.check.outputs.count != '0'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg megatools fonts-noto-core fonts-dejavu-core >/dev/null
+          pip install -q gdown
+
+      - name: النسخ والرفع
+        if: steps.check.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          IDS: ${{ inputs.ids }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/mirror_videos.py --ids "$IDS" $FORCE

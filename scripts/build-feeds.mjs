@@ -35,7 +35,7 @@ for (const [name, arr] of Object.entries(sets)) {
     const key = String(x.id).toLowerCase();
     if (seen.has(key)) errors.push(`${where}: id مكرر`);
     seen.add(key);
-    if (name === "manga" ? !x.reader : !(x.video || x.drive || x.mega || (x.servers || []).length)) errors.push(`${where}: لا يوجد رابط مشاهدة/قراءة`);
+    if (name === "manga" ? !x.reader : !(/^https?:/.test(x.video || "") || x.drive || x.mega || (x.servers || []).length)) errors.push(`${where}: لا يوجد رابط مشاهدة/قراءة`);
   });
 }
 
