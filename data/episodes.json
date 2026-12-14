@@ -164,6 +164,7 @@
     "type": "remaster",
     "date": "2025-09-03",
     "poster": "https://g.top4top.io/p_3532mgxzu0.jpeg",
+    "video": "https://github.com/Aoibu/Aoibu/releases/download/v-172/172.mp4",
     "servers": [
       {"name": "vimeo Multi-Quality", "url": "https://player.vimeo.com/video/1115319715"},
       {"name": "GDrive", "url": "https://drive.google.com/file/d/1MZgFn5cKMZcLjQc5ge9_pPApHF9xDz-V/preview"},
