@@ -19,13 +19,13 @@
       <div class="hero-bg">${featured.poster ? `<img src="${esc(featured.poster)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>
       <div class="container">
         <div>
-          <div class="hero-eyebrow"><span class="live"></span>${isEp ? "أحدث حلقة مترجمة" : "مميز الآن"}</div>
+          <div class="hero-eyebrow"><span class="live"></span>${isEp ? "أحدث حلقة مترجمة" : "مميز الآن"}${A.isNew(featured.date) ? '<span class="lg-slot" data-slot="new"></span>' : ""}</div>
           <h1><span class="num">${isEp ? `المحقق كونان — الحلقة ${esc(featured.id)}` : featured.kind === "movie" ? `الفيلم ${featured.number}` : ""}</span>${esc(featured._title)}</h1>
           <div class="hero-meta">${A.typeBadge(featured)}${A.tagBadges(featured)}${featured.date ? `<span class="badge no-dot">${icon("clock")} ${esc(A.fmtDate(featured.date))}</span>` : ""}</div>
           ${featured.story ? `<p class="hero-story">${esc(featured.story)}</p>` : ""}
           <div class="hero-actions">
-            <a class="btn btn-primary" href="${featured._url}">${icon("play", "fill")} شاهد الآن</a>
-            <a class="btn" href="#library">${icon("list")} تصفّح المكتبة</a>
+            <span class="lg-slot" data-slot="watch"><a class="btn btn-primary" href="${featured._url}">${icon("play", "fill")} شاهد الآن</a></span>
+            <span class="lg-slot" data-slot="browse"><a class="btn" href="#library">${icon("list")} تصفّح المكتبة</a></span>
           </div>
           <div class="hero-stats">
             <div><b>${lib.episodes.length}</b><span>حلقة مترجمة</span></div>
@@ -38,6 +38,12 @@
           <span class="play-ring"><span class="play-circle">${icon("play", "fill")}</span></span>
         </a>
       </div>`;
+    A.glass((LG) => {
+      LG.button($('[data-slot="watch"]', hero), { label: "شاهد الآن", href: featured._url, icon: icon("play", "fill"), iconPosition: "start", material: "tinted", size: "lg", className: "bg-[#2f6bff] text-white" });
+      LG.button($('[data-slot="browse"]', hero), { label: "تصفّح المكتبة", href: "#library", icon: icon("list"), iconPosition: "start", material: "clear", size: "lg" });
+      const nb = $('[data-slot="new"]', hero);
+      if (nb) LG.badge(nb, { text: "جديد", className: "bg-[#e5115f] text-white" });
+    });
   }
 
   /* ---------- البانر ---------- */
@@ -51,7 +57,7 @@
     if (!items.length) return "";
     return `<section class="section" id="${id}"><div class="container">
       <div class="section-head"><div><h2>${title}</h2>${subtitle ? `<p>${subtitle}</p>` : ""}</div>
-        <div class="rail-nav hide-mobile"><button class="icon-btn" data-rail="${id}" data-dir="1" aria-label="السابق">${icon("prev")}</button><button class="icon-btn" data-rail="${id}" data-dir="-1" aria-label="التالي">${icon("next")}</button></div>
+        <div class="rail-nav hide-mobile" data-rail-nav="${id}"><button class="icon-btn" data-rail="${id}" data-dir="1" aria-label="السابق">${icon("prev")}</button><button class="icon-btn" data-rail="${id}" data-dir="-1" aria-label="التالي">${icon("next")}</button></div>
         ${moreHref ? `<a class="link-more m" href="${moreHref}">عرض الكل ${icon("next")}</a>` : ""}
       </div>
       <div class="rail"><div class="rail-track">${items.map(A.card).join("")}</div></div>
@@ -62,9 +68,14 @@
   $("#rails").innerHTML =
     rail("continue", "تابع من حيث توقفت", "آخر ما شاهدته على هذا الجهاز", hist) +
     rail("latest", "أحدث الإضافات", "آخر ما أضافه فريق اويبو", latest, "./?tab=episodes&sort=added#library");
-  $$("[data-rail]").forEach((b) => b.addEventListener("click", () => {
-    const track = $(`#${b.dataset.rail} .rail-track`);
-    track.scrollBy({ left: track.clientWidth * 0.85 * (b.dataset.dir === "1" ? 1 : -1), behavior: "smooth" });
+  const scrollRail = (id, dir) => { const track = $(`#${id} .rail-track`); track.scrollBy({ left: track.clientWidth * 0.85 * dir, behavior: "smooth" }); };
+  $$("[data-rail]").forEach((b) => b.addEventListener("click", () => scrollRail(b.dataset.rail, b.dataset.dir === "1" ? 1 : -1)));
+  A.glass((LG) => $$("[data-rail-nav]").forEach((nav) => {
+    const id = nav.dataset.railNav;
+    LG.group(nav, { ariaLabel: "تمرير القائمة", material: "clear", size: "md", items: [
+      { icon: icon("prev"), ariaLabel: "السابق", onClick: () => scrollRail(id, 1) },
+      { icon: icon("next"), ariaLabel: "التالي", onClick: () => scrollRail(id, -1) },
+    ] });
   }));
 
   /* ---------- المكتبة ---------- */
@@ -111,11 +122,16 @@
     if (tab === "manga") return items.filter((x) => (key === "special" ? x.special : !x.special)).length;
     return 0;
   }
+  const g = {}; // مكونات الزجاج بعد جاهزيتها
+  const SHORT = { manga: "مانجا", filler: "فلر", remaster: "مُعاد إنتاجها", unwatched: "لم أشاهدها", all: "الكل", chapters: "الفصول", special: "خاصة" };
+  const chipOptions = () => FILTERS[state.tab].map(([k, l]) => ({ value: k, label: A.narrow(560) ? SHORT[k] || l : l, count: countFor(state.tab, k) }));
   function render() {
     $$(".tab", tabsEl).forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === state.tab));
     const fl = FILTERS[state.tab];
     if (!fl.some(([k]) => k === state.type)) state.type = "all";
-    chipsEl.innerHTML = fl.length > 1 ? fl.map(([k, l]) => `<button class="chip" data-type="${k}" aria-pressed="${k === state.type}">${l}<span class="count">${countFor(state.tab, k)}</span></button>`).join("") : "";
+    if (g.chips) { chipsEl.hidden = fl.length < 2; if (fl.length > 1) g.chips.update({ options: chipOptions(), value: state.type }); }
+    else chipsEl.innerHTML = fl.length > 1 ? fl.map(([k, l]) => `<button class="chip" data-type="${k}" aria-pressed="${k === state.type}">${l}<span class="count">${countFor(state.tab, k)}</span></button>`).join("") : "";
+    if (g.tabs) g.tabs.update({ value: state.tab });
     const items = filtered();
     grid.className = "grid" + (state.tab === "movies" ? " grid-movies" : "");
     grid.innerHTML = items.length ? items.map(A.card).join("") : `<div class="empty-state" style="grid-column:1/-1">${icon("search")}<p>لا توجد نتائج مطابقة${state.q ? ` لـ «${esc(state.q)}»` : ""}.</p></div>`;
@@ -143,18 +159,32 @@
     if (u.pathname.replace(/index\.html$/, "") !== location.pathname.replace(/index\.html$/, "")) return;
     e.preventDefault();
     state.tab = u.searchParams.get("tab") || "episodes"; state.type = "all"; state.q = ""; searchEl.value = "";
-    if (u.searchParams.get("sort")) { state.sort = u.searchParams.get("sort"); sortEl.value = state.sort; }
+    if (g.search) g.search.update({ value: "" });
+    if (u.searchParams.get("sort")) { state.sort = u.searchParams.get("sort"); sortEl.value = state.sort; if (g.sort) g.sort.update({ value: state.sort }); }
     render();
     $("#library").scrollIntoView({ behavior: "smooth" });
   });
 
   /* اقتراح عشوائي */
-  $("#random-btn").addEventListener("click", () => {
+  function randomPick() {
     const pool = filtered();
     if (!pool.length) return A.toast("لا توجد عناصر مطابقة");
     const pick = pool[Math.floor(Math.random() * pool.length)];
     A.toast(`🎲 ${pick.kind === "episode" ? "الحلقة " + pick.id : pick._title}`);
-    setTimeout(() => (location.href = pick._url), 650);
+    setTimeout(() => (location.href = pick._url), 900);
+  }
+  $("#random-btn").addEventListener("click", randomPick);
+
+  /* المكونات الزجاجية الأصلية فوق المكتبة */
+  A.glass((LG) => {
+    g.tabs = LG.tabs(tabsEl, { ariaLabel: "أقسام المكتبة", size: "lg", value: state.tab, options: Object.entries(TABS).map(([k, t]) => ({ value: k, label: t.label, count: t.items.length })), onChange: (v) => { state.tab = v; state.type = "all"; render(); } });
+    tabsEl.classList.add("is-glass");
+    g.chips = LG.tabs(chipsEl, { ariaLabel: "تصفية", size: "md", value: state.type, options: chipOptions(), onChange: (v) => { state.type = v; render(); } });
+    chipsEl.classList.add("is-glass");
+    g.search = LG.input($("#search-slot"), { placeholder: "فلترة بالرقم أو الاسم…", ariaLabel: "فلترة المكتبة", start: icon("search"), size: "lg", value: state.q, clearLabel: "مسح البحث", onChange: (v) => { state.q = v.trim(); render(); } });
+    g.sort = LG.select($("#sort-slot"), { label: "الترتيب", value: state.sort, className: A.narrow(860) ? "w-full" : "w-44", options: [{ value: "desc", label: "الأحدث رقماً" }, { value: "asc", label: "الأقدم رقماً" }, { value: "added", label: "آخر ما أُضيف" }], onChange: (v) => { state.sort = v; render(); } });
+    LG.button($("#random-slot"), { label: "اقتراح عشوائي", icon: icon("shuffle"), iconPosition: "start", material: "clear", size: "md", onClick: randomPick });
+    render();
   });
 
   render();

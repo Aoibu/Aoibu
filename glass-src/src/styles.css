@@ -1,0 +1,50 @@
+/* Layer order shared with assets/css/main.css (which is @layer aoibu):
+   Tailwind's preflight < the site's own styles < the glass components' utilities. */
+@layer theme, base, aoibu, components, utilities;
+
+@import 'tailwindcss';
+@source "./components/liquid-glass";
+@source "./main.tsx";
+/* Classes the site's pages pass in (className): compiled here so they exist. */
+@source inline("w-full w-10 !px-0 min-w-64 !justify-start !flex-1 !flex-col !gap-0.5 !px-1 !text-[11px] !text-[#3291FF] bg-[#2f6bff] bg-[#e5115f] bg-neutral-900 text-white w-44 w-52 w-56 w-64 sm:w-72 !text-[#3ddc97]");
+
+/* `dark:` follows <html data-theme="dark">, exactly as on the library's own site. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Tokens the components use, taken unchanged from the library's src/styles.css. */
+@theme {
+  --font-sans: 'Readex Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-css: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+@layer base {
+  /* What the controls' glass bends where nothing is drawn: the page itself. */
+  :root {
+    --glass-surface: var(--bg, #060a17);
+  }
+  button, a, summary, [role='button'], [role='slider'], [role='switch'], [role='tab'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Press: 0.96 over 150ms, never when disabled (the library's own utility, unchanged). */
+@utility press {
+  transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  &:not(:disabled):active {
+    scale: 0.96;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:not(:disabled):active {
+      scale: 1;
+    }
+  }
+}
+
+/* Small helpers for labels the site passes in (counts on tabs, words in the nav). */
+.lg-tab-label { display: inline-flex; align-items: center; gap: 0.45em; }
+.lg-tab-count { font-size: 0.78em; opacity: 0.6; font-variant-numeric: tabular-nums; }

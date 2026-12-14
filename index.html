@@ -26,7 +26,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=4">
+<link rel="stylesheet" href="assets/css/main.css?v=5">
+<link rel="stylesheet" href="assets/lg/liquid-glass.css?v=5">
 <!-- Google Analytics + Tag Manager -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9KLX7081KN"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-9KLX7081KN");
@@ -43,13 +44,13 @@
 <section class="section" id="library" aria-labelledby="lib-title">
   <div class="container">
     <div class="section-head"><div><h2 id="lib-title">المكتبة</h2><p>كل ما ترجمه فريق اويبو في مكان واحد — صفِّ وابحث بسهولة.</p></div>
-      <button class="btn btn-sm" id="random-btn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>اقتراح عشوائي</span></button></div>
+      <span class="lg-slot" id="random-slot"><button class="btn btn-sm" id="random-btn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>اقتراح عشوائي</span></button></span></div>
     <div class="library-bar">
       <div class="tabs" role="tablist" id="lib-tabs" aria-label="أقسام المكتبة"></div>
       <div class="filters">
         <div class="filter-chips" id="lib-chips"></div>
-        <label class="field filter-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lib-search" type="search" placeholder="فلترة بالرقم أو الاسم…" aria-label="فلترة المكتبة"></label>
-        <label class="field filter-sort"><span class="sr-only">الترتيب</span><select id="lib-sort" aria-label="الترتيب"><option value="desc">الأحدث رقماً</option><option value="asc">الأقدم رقماً</option><option value="added">آخر ما أُضيف</option></select></label>
+        <div class="filter-search" id="search-slot"><label class="field"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lib-search" type="search" placeholder="فلترة بالرقم أو الاسم…" aria-label="فلترة المكتبة"></label></div>
+        <div class="filter-sort" id="sort-slot"><label class="field"><span class="sr-only">الترتيب</span><select id="lib-sort" aria-label="الترتيب"><option value="desc">الأحدث رقماً</option><option value="asc">الأقدم رقماً</option><option value="added">آخر ما أُضيف</option></select></label></div>
       </div>
     </div>
     <p class="results-info" id="lib-info" aria-live="polite"></p>
@@ -58,8 +59,8 @@
 </section>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/glass.js?v=4"></script>
-<script src="assets/js/app.js?v=4"></script>
-<script src="assets/js/home.js?v=4"></script>
+<script src="assets/lg/liquid-glass.js?v=5" defer></script>
+<script src="assets/js/app.js?v=5"></script>
+<script src="assets/js/home.js?v=5"></script>
 </body>
 </html>

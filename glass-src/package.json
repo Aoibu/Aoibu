@@ -1,0 +1,21 @@
+{
+  "name": "aoibu-liquid-glass",
+  "private": true,
+  "type": "module",
+  "description": "Builds assets/lg/ — the real Liquid Glass UI components (bilalgursen/liquid-glass, MIT) for the static Aoibu site.",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@vitejs/plugin-react": "6.0.5",
+    "tailwindcss": "4.3.3",
+    "vite": "8.2.1"
+  }
+}

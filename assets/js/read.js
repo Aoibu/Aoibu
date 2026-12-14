@@ -36,12 +36,12 @@
     <div class="reader-shell" id="reader"><iframe src="${esc(ch.reader)}" title="${esc(label)}" allowfullscreen loading="eager"></iframe></div>
     <div class="watch-toolbar">
       ${seq.length ? `<div class="ep-nav">
-        <a class="btn btn-sm ${prev ? "" : "is-disabled"}" ${prev ? `href="${prev._url}"` : ""}>${icon("prev")}<span class="btn-label">الفصل السابق</span></a>
-        <a class="btn btn-sm ${next ? "btn-primary" : "is-disabled"}" ${next ? `href="${next._url}"` : ""}><span class="btn-label">الفصل التالي</span>${icon("next")}</a></div>` : ""}
+        <span class="lg-slot" data-slot="prev"><a class="btn btn-sm ${prev ? "" : "is-disabled"}" ${prev ? `href="${prev._url}"` : ""}>${icon("prev")}<span class="btn-label">الفصل السابق</span></a></span>
+        <span class="lg-slot" data-slot="next"><a class="btn btn-sm ${next ? "btn-primary" : "is-disabled"}" ${next ? `href="${next._url}"` : ""}><span class="btn-label">الفصل التالي</span>${icon("next")}</a></span></div>` : ""}
       <span class="spacer"></span>
-      <button class="btn btn-sm" id="fs-btn">${icon("expand")}<span class="btn-label">ملء الشاشة</span></button>
+      <div class="lg-row" id="actions-slot"><button class="btn btn-sm" id="fs-btn">${icon("expand")}<span class="btn-label">ملء الشاشة</span></button>
       <a class="btn btn-sm" href="${esc(ch.reader)}" target="_blank" rel="noopener">${icon("external")}<span class="btn-label">فتح في نافذة</span></a>
-      <button class="btn btn-sm" id="share-btn">${icon("share")}<span class="btn-label">مشاركة</span></button>
+      <button class="btn btn-sm" id="share-btn">${icon("share")}<span class="btn-label">مشاركة</span></button></div>
     </div>
     ${ch._downloads.length ? `<section class="panel"><h2 class="panel-title">${icon("download")} تحميل الفصل</h2><div class="dl-grid">
       ${ch._downloads.map((x) => `<a class="dl-item" href="${esc(x.url)}" target="_blank" rel="noopener nofollow"><span class="dl-logo">${esc(x.quality || "PDF")}</span><span class="dl-info"><b>${esc(x.host)}</b><span>ملف ${esc(x.quality || "")}</span></span>${icon("download")}</a>`).join("")}
@@ -49,7 +49,21 @@
     <section class="section"><div class="section-head"><h2>فصول أخرى</h2></div><div class="grid">${all.filter((c) => c !== ch).sort((a, b) => b.number - a.number).map(A.card).join("")}</div></section>
   </div>`;
 
-  $("#fs-btn").addEventListener("click", () => { const r = $("#reader"); (r.requestFullscreen || r.webkitRequestFullscreen || (() => window.open(ch.reader))).call(r); });
-  $("#share-btn").addEventListener("click", () => A.share(`مانجا المحقق كونان ${label}`));
+  const fullscreen = () => { const r = $("#reader"); (r.requestFullscreen || r.webkitRequestFullscreen || (() => window.open(ch.reader))).call(r); };
+  const doShare = () => A.share(`مانجا المحقق كونان ${label}`);
+  $("#fs-btn").addEventListener("click", fullscreen);
+  $("#share-btn").addEventListener("click", doShare);
+
+  /* المكونات الزجاجية الأصلية */
+  A.glass((LG) => {
+    const pv = $('[data-slot="prev"]'), nx = $('[data-slot="next"]');
+    if (pv) LG.button(pv, { label: "الفصل السابق", href: prev && prev._url, disabled: !prev, icon: icon("prev"), iconPosition: "start", material: "clear", size: "md" });
+    if (nx) LG.button(nx, { label: "الفصل التالي", href: next && next._url, disabled: !next, icon: icon("next"), iconPosition: "end", material: "tinted", className: "bg-[#2f6bff] text-white", size: "md" });
+    LG.group($("#actions-slot"), { ariaLabel: "أدوات القراءة", size: "md", material: "clear", items: [
+      { icon: icon("expand"), reveal: "ملء الشاشة", onClick: fullscreen },
+      { icon: icon("external"), ariaLabel: "فتح في نافذة", href: ch.reader, target: "_blank" },
+      { icon: icon("share"), reveal: "مشاركة", onClick: doShare },
+    ] });
+  });
   A.reveal(main);
 })();

@@ -1,0 +1,348 @@
+// Aoibu ⇄ Liquid Glass UI bridge.
+// The components in ./components/liquid-glass are copied verbatim from
+// https://github.com/bilalgursen/liquid-glass (MIT) and are never edited.
+// This file only mounts them into the static site's DOM and exposes `window.LG`
+// so the plain-JS pages (assets/js/*.js) can use them.
+import './styles.css'
+
+import { useEffect, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
+import { Field } from '@ui-sdk/react/field'
+
+import { GlassActionButton, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassTabs } from './components/liquid-glass'
+import { Checkbox } from './components/liquid-glass/controls/Checkbox'
+import { Switch } from './components/liquid-glass/controls/Switch'
+import { createConfirm, GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from './components/liquid-glass/glass-dialog'
+import { GlassInput } from './components/liquid-glass/glass-input'
+import { GlassSelect } from './components/liquid-glass/glass-select'
+import { GlassToaster, toast } from './components/liquid-glass/glass-toast'
+
+type Html = string | undefined
+type Size = 'sm' | 'md' | 'lg'
+
+/** One of the site's own inline SVG icons, as a React node. */
+const Icon = ({ html }: { html: Html }) => (html ? <span className="contents" dangerouslySetInnerHTML={{ __html: html }} /> : null)
+const icon = (html: Html) => (html ? <Icon html={html} /> : undefined)
+
+/* ------------------------------------------------------------------ mounting */
+type Handle<P> = { update: (next: Partial<P>) => void; props: () => P; unmount: () => void }
+const roots = new WeakMap<Element, { root: Root; unmount: () => void }>()
+
+function mount<P>(host: Element, render: (p: P) => ReactNode, initial: P): Handle<P> {
+  roots.get(host)?.unmount()
+  host.replaceChildren() // the plain fallback the page drew until the glass was ready
+  let props = initial
+  const root = createRoot(host)
+  const draw = () => flushSync(() => root.render(render(props)))
+  draw()
+  const unmount = () => {
+    roots.delete(host)
+    root.unmount()
+  }
+  roots.set(host, { root, unmount })
+  return { update: (next) => ((props = { ...props, ...next }), draw()), props: () => props, unmount }
+}
+
+/* ------------------------------------------------------------------ button */
+type ButtonProps = {
+  label?: string
+  href?: string
+  target?: string
+  onClick?: (e: MouseEvent) => unknown
+  material?: 'clear' | 'tinted'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  icon?: Html
+  iconPosition?: 'start' | 'end'
+  tint?: number
+  className?: string
+  ariaLabel?: string
+  disabled?: boolean
+  title?: string
+}
+function button(host: Element, p: ButtonProps) {
+  return mount<ButtonProps>(
+    host,
+    (q) => {
+      const common = {
+        material: q.material,
+        size: q.size,
+        icon: icon(q.icon),
+        iconPosition: q.iconPosition,
+        tint: q.tint,
+        className: q.className,
+      }
+      if (q.href && !q.disabled)
+        return (
+          <GlassButton asChild {...common}>
+            <a href={q.href} target={q.target} rel={q.target ? 'noopener' : undefined} aria-label={q.ariaLabel} title={q.title} onClick={q.onClick as never}>
+              {q.label}
+            </a>
+          </GlassButton>
+        )
+      return (
+        <GlassButton {...common} type="button" aria-label={q.ariaLabel} title={q.title} disabled={q.disabled} onClick={q.onClick as never}>
+          {q.label}
+        </GlassButton>
+      )
+    },
+    p,
+  )
+}
+
+/* ------------------------------------------------------------------ tabs (segmented control) */
+type TabsProps = {
+  options: { value: string; label: string; count?: number | string; icon?: Html; ariaLabel?: string }[]
+  value: string | null
+  ariaLabel: string
+  size?: Size
+  onChange?: (value: string) => void
+  highlightClassName?: string
+}
+function TabsIsland({ p }: { p: TabsProps }) {
+  const [value, setValue] = useState<string | null>(p.value)
+  useEffect(() => setValue(p.value), [p.value])
+  return (
+    <GlassTabs
+      aria-label={p.ariaLabel}
+      size={p.size}
+      highlightClassName={p.highlightClassName}
+      value={value}
+      onValueChange={(v: string) => {
+        setValue(v)
+        p.onChange?.(v)
+      }}
+      options={p.options.map((o) => ({
+        value: o.value,
+        'aria-label': o.ariaLabel,
+        icon: icon(o.icon),
+        label:
+          o.count == null ? (
+            o.label
+          ) : (
+            <span className="lg-tab-label">
+              {o.label}
+              <span className="lg-tab-count">{o.count}</span>
+            </span>
+          ),
+      }))}
+    />
+  )
+}
+const tabs = (host: Element, p: TabsProps) => mount<TabsProps>(host, (q) => <TabsIsland p={q} />, p)
+
+/* ------------------------------------------------------------------ button group (toolbar / nav) */
+type GroupItem = { label?: string; icon?: Html; reveal?: string; ariaLabel?: string; href?: string; target?: string; onClick?: (e: MouseEvent) => unknown; current?: boolean; className?: string; disabled?: boolean; separatorBefore?: boolean; pressed?: boolean }
+type GroupProps = { ariaLabel: string; items: GroupItem[]; size?: Size; material?: 'tinted' | 'clear'; tint?: number; className?: string; orientation?: 'horizontal' | 'vertical' }
+function group(host: Element, p: GroupProps) {
+  return mount<GroupProps>(
+    host,
+    (q) => (
+      <GlassButtonGroup aria-label={q.ariaLabel} size={q.size} material={q.material} tint={q.tint} className={q.className} orientation={q.orientation}>
+        {q.items.flatMap((it, i) => {
+          const body = (
+            <>
+              {icon(it.icon)}
+              {it.label ? <span className="lg-item-label">{it.label}</span> : null}
+            </>
+          )
+          const node = it.href ? (
+            <GlassButtonGroupItem key={i} asChild className={it.className}>
+              <a href={it.href} target={it.target} aria-label={it.ariaLabel} aria-current={it.current ? 'page' : undefined} onClick={it.onClick as never}>
+                {body}
+              </a>
+            </GlassButtonGroupItem>
+          ) : (
+            <GlassButtonGroupItem
+              key={i}
+              className={it.className}
+              reveal={it.reveal}
+              aria-label={it.ariaLabel}
+              aria-pressed={it.pressed}
+              disabled={it.disabled}
+              onClick={it.onClick as never}
+            >
+              {body}
+            </GlassButtonGroupItem>
+          )
+          return it.separatorBefore ? [<GlassButtonGroupSeparator key={`s${i}`} />, node] : [node]
+        })}
+      </GlassButtonGroup>
+    ),
+    p,
+  )
+}
+
+/* ------------------------------------------------------------------ action button */
+type ActionProps = {
+  label: string
+  pendingLabel?: string
+  successLabel?: string
+  errorLabel?: string
+  onAction: () => unknown
+  onError?: (e: unknown) => void
+  material?: 'clear' | 'tinted'
+  size?: Size
+  className?: string
+  resetAfter?: number
+  resetKey?: unknown
+  disabled?: boolean
+  sweep?: boolean | { change?: () => unknown; colors?: string[] | null }
+}
+const action = (host: Element, p: ActionProps) =>
+  mount<ActionProps>(
+    host,
+    (q) => (
+      <GlassActionButton
+        material={q.material}
+        size={q.size}
+        className={q.className}
+        pendingLabel={q.pendingLabel}
+        successLabel={q.successLabel}
+        errorLabel={q.errorLabel}
+        resetAfter={q.resetAfter}
+        resetKey={q.resetKey}
+        disabled={q.disabled}
+        sweep={q.sweep as never}
+        onAction={q.onAction}
+        onActionError={q.onError}
+      >
+        {q.label}
+      </GlassActionButton>
+    ),
+    p,
+  )
+
+/* ------------------------------------------------------------------ badge */
+type BadgeProps = { text: string; className?: string; speed?: number; tint?: number }
+const badge = (host: Element, p: BadgeProps) => mount<BadgeProps>(host, (q) => <GlassBadge className={q.className} speed={q.speed} tint={q.tint}>{q.text}</GlassBadge>, p)
+
+/* ------------------------------------------------------------------ switch / checkbox */
+type SwitchProps = { checked: boolean; label?: string; description?: string; size?: Size; color?: string; labelSide?: 'left' | 'right'; onChange?: (v: boolean) => void; name?: string }
+function SwitchIsland({ p }: { p: SwitchProps }) {
+  const [on, setOn] = useState(p.checked)
+  useEffect(() => setOn(p.checked), [p.checked])
+  return <Switch checked={on} label={p.label ?? ''} description={p.description} size={p.size} color={p.color} labelSide={p.labelSide} name={p.name} onChange={(v: boolean) => (setOn(v), p.onChange?.(v))} />
+}
+const toggle = (host: Element, p: SwitchProps) => mount<SwitchProps>(host, (q) => <SwitchIsland p={q} />, p)
+
+type CheckProps = { checked: boolean; label?: string; size?: Size; onChange?: (v: boolean) => void }
+function CheckIsland({ p }: { p: CheckProps }) {
+  const [on, setOn] = useState(p.checked)
+  useEffect(() => setOn(p.checked), [p.checked])
+  return <Checkbox checked={on} label={p.label ?? ''} size={p.size} onChange={(v: boolean) => (setOn(v), p.onChange?.(v))} />
+}
+const checkbox = (host: Element, p: CheckProps) => mount<CheckProps>(host, (q) => <CheckIsland p={q} />, p)
+
+/* ------------------------------------------------------------------ select */
+type SelectProps = { label: string; options: { value: string; label: string; disabled?: boolean }[]; value: string | null; placeholder?: string; className?: string; onChange?: (v: string) => void }
+function SelectIsland({ p }: { p: SelectProps }) {
+  const [value, setValue] = useState<string | null>(p.value)
+  useEffect(() => setValue(p.value), [p.value])
+  return (
+    <GlassSelect
+      label={p.label}
+      placeholder={p.placeholder}
+      className={p.className}
+      value={value}
+      options={p.options}
+      onValueChange={(v: string | null) => {
+        setValue(v)
+        if (v != null) p.onChange?.(v)
+      }}
+    />
+  )
+}
+const select = (host: Element, p: SelectProps) => mount<SelectProps>(host, (q) => <SelectIsland p={q} />, p)
+
+/* ------------------------------------------------------------------ input */
+type InputProps = { value?: string; placeholder?: string; ariaLabel?: string; size?: Size; clearLabel?: string; start?: Html; type?: string; inputMode?: string; name?: string; className?: string; onChange?: (v: string) => void; onEnter?: (v: string) => void; dir?: string }
+function InputIsland({ p }: { p: InputProps }) {
+  const [value, setValue] = useState(p.value ?? '')
+  useEffect(() => setValue(p.value ?? ''), [p.value])
+  return (
+    <Field name={p.name}>
+      <GlassInput
+        className={p.className ?? 'w-full'}
+        size={p.size}
+        clearLabel={p.clearLabel ?? 'مسح'}
+        start={icon(p.start)}
+        placeholder={p.placeholder}
+        aria-label={p.ariaLabel}
+        type={p.type}
+        inputMode={p.inputMode as never}
+        dir={p.dir}
+        autoComplete="off"
+        value={value}
+        onValueChange={(v: string) => {
+          setValue(v)
+          p.onChange?.(v)
+        }}
+        onKeyDown={(e: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
+          if (e.key === 'Enter') p.onEnter?.(e.currentTarget.value)
+        }}
+      />
+    </Field>
+  )
+}
+const input = (host: Element, p: InputProps) => mount<InputProps>(host, (q) => <InputIsland p={q} />, p)
+
+/* ------------------------------------------------------------------ toaster + confirm (one each, on the page) */
+type ConfirmText = { title: string; description?: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean }
+const ask = createConfirm()
+let setConfirmText: ((t: ConfirmText) => void) | null = null
+function Overlays({ side, align }: { side: 'top' | 'bottom'; align: 'start' | 'center' | 'end' }) {
+  const [t, setT] = useState<ConfirmText>({ title: '', confirmLabel: '' })
+  setConfirmText = setT
+  return (
+    <>
+      <GlassToaster side={side} align={align} title="الإشعارات" labels={{ less: 'عرض أقل', clear: 'مسح الكل' }} />
+      <GlassDialog alert controller={ask.controller}>
+        <GlassDialogContent>
+          <GlassDialogTitle>{t.title}</GlassDialogTitle>
+          {t.description ? <GlassDialogDescription>{t.description}</GlassDialogDescription> : null}
+          <GlassDialogFooter>
+            <GlassDialogClose>{t.cancelLabel ?? 'إلغاء'}</GlassDialogClose>
+            <GlassDialogClose variant={t.destructive ? 'destructive' : 'solid'} value="confirm">
+              {t.confirmLabel}
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
+    </>
+  )
+}
+let overlaysHost: HTMLElement | null = null
+function overlays() {
+  if (overlaysHost) return
+  overlaysHost = document.createElement('div')
+  overlaysHost.className = 'lg-overlays'
+  document.body.appendChild(overlaysHost)
+  const narrow = matchMedia('(max-width: 860px)').matches
+  mount(overlaysHost, () => <Overlays side={narrow ? 'top' : 'bottom'} align={narrow ? 'center' : 'end'} />, {})
+}
+async function confirm(t: ConfirmText): Promise<boolean> {
+  overlays()
+  flushSync(() => setConfirmText?.(t))
+  return ask()
+}
+function notify(message: string, opts?: Record<string, unknown>) {
+  overlays()
+  return toast(message, opts as never)
+}
+;(['success', 'info', 'warning', 'error', 'loading'] as const).forEach((k) => {
+  ;(notify as unknown as Record<string, unknown>)[k] = (message: string, opts?: Record<string, unknown>) => (overlays(), (toast[k] as (m: string, o?: unknown) => unknown)(message, opts))
+})
+;(notify as unknown as Record<string, unknown>).promise = (p: Promise<unknown>, msgs: unknown) => (overlays(), toast.promise(p, msgs as never))
+;(notify as unknown as Record<string, unknown>).dismiss = (id?: string) => toast.dismiss(id as never)
+
+/* ------------------------------------------------------------------ public API */
+const LG = { version: '1', button, tabs, group, action, badge, toggle, checkbox, select, input, toast: notify, confirm, unmount: (host: Element) => roots.get(host)?.unmount() }
+declare global {
+  interface Window {
+    LG: typeof LG
+  }
+}
+window.LG = LG
+document.documentElement.classList.add('lg-ready')
+window.dispatchEvent(new Event('lg:ready'))

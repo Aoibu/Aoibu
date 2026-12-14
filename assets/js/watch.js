@@ -66,21 +66,21 @@
               <span class="pc-inner"><span class="play-circle">${icon("play", "fill")}</span><span class="pc-hint">اضغط للتشغيل • ${esc(servers[current].name)}</span></span>
             </button>` : `<div class="player-cover" style="cursor:default"><span class="pc-inner"><span class="pc-hint">لا يوجد سيرفر مشاهدة — استخدم روابط التحميل بالأسفل</span></span></div>`}
           </div>
-          ${servers.length ? `<div class="server-bar"><span class="label">${icon("server")} السيرفرات</span><div class="server-list" role="group" aria-label="اختيار السيرفر">
+          ${servers.length ? `<div class="server-bar"><span class="label">${icon("server")} السيرفرات</span><div class="server-list" id="server-slot" role="group" aria-label="اختيار السيرفر">
             ${servers.map((s, i) => `<button class="server-btn" type="button" data-server="${i}" aria-pressed="${i === current}">${esc(s.name)}${s.note ? `<span class="q">${esc(s.note)}</span>` : ""}</button>`).join("")}
           </div></div>` : ""}
         </div>
 
         <div class="watch-toolbar">
           ${list.length > 1 ? `<div class="ep-nav">
-            <a class="btn btn-sm ${prev ? "" : "is-disabled"}" ${prev ? `href="${prev._url}"` : 'aria-disabled="true"'} title="${prev ? esc(prev._title) : ""}">${icon("prev")}<span class="btn-label">${kindWord} السابق${isMovie ? "" : "ة"}</span></a>
-            <a class="btn btn-sm ${next ? "btn-primary" : "is-disabled"}" ${next ? `href="${next._url}"` : 'aria-disabled="true"'} title="${next ? esc(next._title) : ""}"><span class="btn-label">${kindWord} التالي${isMovie ? "" : "ة"}</span>${icon("next")}</a>
+            <span class="lg-slot" data-slot="prev"><a class="btn btn-sm ${prev ? "" : "is-disabled"}" ${prev ? `href="${prev._url}"` : 'aria-disabled="true"'} title="${prev ? esc(prev._title) : ""}">${icon("prev")}<span class="btn-label">${kindWord} السابق${isMovie ? "" : "ة"}</span></a></span>
+            <span class="lg-slot" data-slot="next"><a class="btn btn-sm ${next ? "btn-primary" : "is-disabled"}" ${next ? `href="${next._url}"` : 'aria-disabled="true"'} title="${next ? esc(next._title) : ""}"><span class="btn-label">${kindWord} التالي${isMovie ? "" : "ة"}</span>${icon("next")}</a></span>
           </div>` : ""}
           <span class="spacer hide-mobile"></span>
-          <button class="btn btn-sm" type="button" id="watched-btn" aria-pressed="false">${icon("check")}<span class="btn-label">تمت المشاهدة</span></button>
+          <div class="lg-row" id="actions-slot"><button class="btn btn-sm" type="button" id="watched-btn" aria-pressed="false">${icon("check")}<span class="btn-label">تمت المشاهدة</span></button>
           <button class="btn btn-sm hide-mobile" type="button" id="theater-btn">${icon("theater")}<span class="btn-label">وضع السينما</span></button>
           <button class="btn btn-sm icon-only" type="button" id="share-btn" title="مشاركة" aria-label="مشاركة">${icon("share")}<span class="btn-label">مشاركة</span></button>
-          <button class="btn btn-sm icon-only" type="button" id="report-btn" title="إبلاغ عن مشكلة" aria-label="إبلاغ عن مشكلة">${icon("flag")}<span class="btn-label">إبلاغ</span></button>
+          <button class="btn btn-sm icon-only" type="button" id="report-btn" title="إبلاغ عن مشكلة" aria-label="إبلاغ عن مشكلة">${icon("flag")}<span class="btn-label">إبلاغ</span></button></div>
         </div>
 
         <header class="watch-title">
@@ -117,7 +117,7 @@
             <div class="reply-status" id="reply-status"><span>الرد على <b id="reply-name"></b></span><button type="button" class="btn btn-sm btn-ghost" id="reply-cancel">${icon("close")} إلغاء</button></div>
             <input class="input" id="c-name" maxlength="40" placeholder="الاسم (اختياري)" autocomplete="nickname">
             <textarea class="textarea" id="c-content" maxlength="1500" placeholder="اكتب تعليقك هنا… (تجنّب الحرق 🙏)" required></textarea>
-            <div><button class="btn btn-primary" type="submit">${icon("chat")} إرسال التعليق</button></div>
+            <div id="send-slot"><button class="btn btn-primary" type="submit">${icon("chat")} إرسال التعليق</button></div>
           </form>
           <div class="comment-list" id="comment-list"><div class="spinner" style="margin:20px auto"></div></div>
         </section>
@@ -126,7 +126,7 @@
       <aside class="side">
         <div class="ep-list-panel">
           <div class="ep-list-head"><h3>${isMovie ? "كل الأفلام" : "قائمة الحلقات"} <small>${idx + 1} / ${list.length}</small></h3>
-            ${list.length > 8 ? `<label class="field">${icon("search")}<input id="ep-filter" type="search" inputmode="search" placeholder="انتقل لحلقة… (مثال: 1187)"></label>` : ""}
+            ${list.length > 8 ? `<div id="epf-slot"><label class="field">${icon("search")}<input id="ep-filter" type="search" inputmode="search" placeholder="انتقل لحلقة… (مثال: 1187)"></label></div>` : ""}
           </div>
           <div class="ep-list" id="ep-list">${list.map(epRow).join("")}</div>
         </div>
@@ -152,11 +152,13 @@
   }
 
   /* ---------- المشغّل ---------- */
+  const g = {}; // مكونات الزجاج بعد جاهزيتها
   const player = $("#player");
   function load(i) {
     const s = servers[i]; if (!s) return;
     current = i;
     $$(".server-btn").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.server === i)));
+    if (g.servers) g.servers.update({ value: String(i) });
     const isFile = /\.(mp4|webm|m3u8)(\?|$)/i.test(s.url);
     player.innerHTML = `<div class="player-loading"><div class="spinner"></div></div>` + (isFile
       ? `<video src="${esc(s.url)}" controls autoplay playsinline ${item.poster ? `poster="${esc(item.poster)}"` : ""}></video>`
@@ -180,17 +182,30 @@
     wBtn.style.borderColor = v ? "var(--c-success)" : "";
     wBtn.style.color = v ? "var(--c-success)" : "";
     $(".btn-label", wBtn).textContent = v ? "شاهدتها ✓" : "تمت المشاهدة";
-    if (!silent) A.toast(v ? "تمت الإضافة لما شاهدته" : "أزيلت من المشاهَد");
+    if (g.actions) g.actions.update({ items: actionItems() });
+    if (!silent) A.toast(v ? "تمت الإضافة لما شاهدته" : "أزيلت من المشاهَد", v ? "success" : undefined);
   }
   setWatched(A.history.isWatched(item.kind, item.id), true);
   wBtn.addEventListener("click", () => setWatched(wBtn.getAttribute("aria-pressed") !== "true"));
-  $("#theater-btn").addEventListener("click", () => { document.body.classList.toggle("theater"); $("#player-shell").scrollIntoView({ behavior: "smooth", block: "center" }); });
-  $("#share-btn").addEventListener("click", () => A.share(`المحقق كونان ${label}: ${item._title}`));
-  $("#report-btn").addEventListener("click", () => {
+  const toggleTheater = () => { document.body.classList.toggle("theater"); $("#player-shell").scrollIntoView({ behavior: "smooth", block: "center" }); };
+  const doShare = () => A.share(`المحقق كونان ${label}: ${item._title}`);
+  const doReport = () => {
     const srv = servers[current] ? ` (السيرفر: ${servers[current].name})` : "";
     const text = `يوجد مشكلة في ${label} من انمي المحقق كونان${srv}، يرجى الإصلاح.\n${location.href}`;
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&screen_name=${encodeURIComponent(site.reportTo || "TheConanSign")}`, "_blank", "noopener");
-  });
+  };
+  $("#theater-btn").addEventListener("click", toggleTheater);
+  $("#share-btn").addEventListener("click", doShare);
+  $("#report-btn").addEventListener("click", doReport);
+  function actionItems() {
+    const w = A.history.isWatched(item.kind, item.id);
+    return [
+      { icon: icon("check"), reveal: w ? "شاهدتها ✓" : "تمت المشاهدة", pressed: w, className: w ? "!text-[#3ddc97]" : "", onClick: () => setWatched(!A.history.isWatched(item.kind, item.id)) },
+      ...(A.narrow(860) ? [] : [{ icon: icon("theater"), reveal: "وضع السينما", onClick: toggleTheater }]),
+      { icon: icon("share"), reveal: "مشاركة", onClick: doShare },
+      { icon: icon("flag"), reveal: "إبلاغ عن مشكلة", onClick: doReport },
+    ];
+  }
   document.addEventListener("keydown", (e) => {
     if (/input|textarea/i.test(e.target.tagName)) return;
     if (e.key === "Escape") document.body.classList.remove("theater");
@@ -202,13 +217,12 @@
   const epList = $("#ep-list");
   const curRow = $('.ep-row[aria-current="true"]', epList);
   if (curRow) epList.scrollTop = curRow.offsetTop - epList.clientHeight / 2 + curRow.clientHeight / 2;
+  const filterRows = (v) => { const q = A.norm(v); $$(".ep-row", epList).forEach((r) => { r.style.display = !q || r.dataset.s.includes(q) ? "" : "none"; }); };
+  const goFirst = () => { const first = $$(".ep-row", epList).find((r) => r.style.display !== "none"); if (first) location.href = first.href; };
   const filter = $("#ep-filter");
   if (filter) {
-    filter.addEventListener("input", () => {
-      const q = A.norm(filter.value);
-      $$(".ep-row", epList).forEach((r) => { r.style.display = !q || r.dataset.s.includes(q) ? "" : "none"; });
-    });
-    filter.addEventListener("keydown", (e) => { if (e.key === "Enter") { const first = $$(".ep-row", epList).find((r) => r.style.display !== "none"); if (first) location.href = first.href; } });
+    filter.addEventListener("input", () => filterRows(filter.value));
+    filter.addEventListener("keydown", (e) => { if (e.key === "Enter") goFirst(); });
   }
 
   /* ---------- التقييم ---------- */
@@ -275,19 +289,47 @@
     if (rep) { parentId = rep.dataset.reply; $("#reply-name").textContent = rep.dataset.name; $("#reply-status").classList.add("show"); $("#c-content").focus(); }
   });
   $("#reply-cancel").addEventListener("click", () => { parentId = ""; $("#reply-status").classList.remove("show"); });
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const content = $("#c-content").value.trim(); if (!content) return;
-    const btn = $("button[type=submit]", form); btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = `<span class="spinner" style="width:18px;height:18px;border-width:2px"></span> جاري الإرسال…`;
+  /* يرسل التعليق ويرجع Promise (زر الزجاج يعرض الانتظار والنتيجة عليه) */
+  async function sendComment() {
+    const content = $("#c-content").value.trim();
+    if (!content) { $("#c-content").focus(); A.toast("اكتب تعليقك أولاً"); throw new Error("empty"); }
     A.store.set("name", nameEl.value.trim());
     const fd = new FormData();
     fd.append("action", "add_comment"); fd.append("episode", item.id); fd.append("name", nameEl.value.trim()); fd.append("content", content); fd.append("parent_id", parentId);
-    try {
-      const r = await fetch(ep.comments, { method: "POST", body: fd }); const d = await r.json();
-      if (d.result === "success") { $("#c-content").value = ""; parentId = ""; $("#reply-status").classList.remove("show"); A.toast("تم نشر تعليقك ✓"); fetchComments(); }
-      else A.toast("حدث خطأ أثناء الإرسال");
-    } catch (err) { A.toast("فشل الاتصال، حاول مرة أخرى"); }
+    const r = await fetch(ep.comments, { method: "POST", body: fd }); const d = await r.json();
+    if (d.result !== "success") throw new Error("failed");
+    $("#c-content").value = ""; parentId = ""; $("#reply-status").classList.remove("show");
+    fetchComments();
+  }
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("button[type=submit]", form);
+    if (!btn) return; // زر الزجاج يتولى الإرسال
+    btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = `<span class="spinner" style="width:18px;height:18px;border-width:2px"></span> جاري الإرسال…`;
+    try { await sendComment(); A.toast("تم نشر تعليقك ✓", "success"); }
+    catch (err) { if (err.message !== "empty") A.toast("فشل الإرسال، حاول مرة أخرى", "error"); }
     finally { btn.disabled = false; btn.innerHTML = old; }
+  });
+
+  /* ---------- المكونات الزجاجية الأصلية ---------- */
+  A.glass((LG) => {
+    const sv = $("#server-slot");
+    if (sv && servers.length) {
+      const fits = servers.length <= 4 && servers.every((s) => s.name.length <= 22);
+      g.servers = fits
+        ? LG.tabs(sv, { ariaLabel: "اختيار السيرفر", size: "md", value: String(current), options: servers.map((s, i) => ({ value: String(i), label: s.name, count: s.note || undefined })), onChange: (v) => load(+v) })
+        : LG.select(sv, { label: "السيرفر", value: String(current), className: A.narrow(560) ? "w-full" : "w-64", options: servers.map((s, i) => ({ value: String(i), label: s.note ? `${s.name} · ${s.note}` : s.name })), onChange: (v) => load(+v) });
+      sv.classList.add("is-glass");
+      if (!fits) { const lb = sv.closest(".server-bar") && sv.closest(".server-bar").querySelector(".label"); if (lb) lb.hidden = true; }
+    }
+    const pv = $('[data-slot="prev"]'), nx = $('[data-slot="next"]');
+    const suffix = isMovie ? "" : "ة";
+    if (pv) LG.button(pv, { label: `${kindWord} السابق${suffix}`, href: prev && prev._url, disabled: !prev, title: prev ? prev._title : "", icon: icon("prev"), iconPosition: "start", material: "clear", size: "md" });
+    if (nx) LG.button(nx, { label: `${kindWord} التالي${suffix}`, href: next && next._url, disabled: !next, title: next ? next._title : "", icon: icon("next"), iconPosition: "end", material: "tinted", className: "bg-[#2f6bff] text-white", size: "md" });
+    g.actions = LG.group($("#actions-slot"), { ariaLabel: `أدوات ${kindWord}`, size: "md", material: "clear", items: actionItems() });
+    LG.action($("#send-slot"), { label: "إرسال التعليق", pendingLabel: "جاري الإرسال", successLabel: "تم النشر", errorLabel: "تعذّر الإرسال — اضغط مجدداً", material: "tinted", className: "bg-[#2f6bff] text-white", size: "md", resetAfter: 2200, onAction: sendComment, onError: (err) => { if (err && err.message !== "empty") A.toast("فشل الإرسال، حاول مرة أخرى", "error"); } });
+    const epf = $("#epf-slot");
+    if (epf) LG.input(epf, { placeholder: "انتقل لحلقة… (مثال: 1187)", ariaLabel: "البحث في القائمة", start: icon("search"), size: "md", inputMode: "search", clearLabel: "مسح", onChange: filterRows, onEnter: goFirst });
   });
   if ("IntersectionObserver" in window) {
     const ob = new IntersectionObserver((en) => { if (en[0].isIntersecting) { ob.disconnect(); fetchComments(); } }, { rootMargin: "400px" });

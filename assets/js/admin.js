@@ -13,6 +13,9 @@
   let cfg = Object.assign({}, DEF, A.store.get("admin", {}));
   const saveCfg = () => A.store.set("admin", cfg);
   const FILES = { episode: "episodes", movie: "movies", manga: "manga" };
+  const g = {}; // مكونات الزجاج الأصلية بعد جاهزيتها
+  /* سؤال تأكيد: نافذة الزجاج الأصلية (GlassDialog) إن كانت جاهزة، وإلا نافذة المتصفح */
+  const ask = (t) => (window.LG ? window.LG.confirm(t) : Promise.resolve(window.confirm(t.title + (t.description ? "\n" + t.description : ""))));
   const KIND_AR = { episode: "الحلقة", movie: "الفيلم", manga: "الفصل" };
 
   /* ---------------- أدوات Base64 مع دعم العربية ---------------- */
@@ -105,7 +108,10 @@
       connBox.innerHTML = `<div class="conn-ok"><span class="avatar" style="width:36px;height:36px">${me.avatar_url ? `<img src="${esc(me.avatar_url)}&s=72" alt="" style="width:100%;height:100%;border-radius:50%">` : esc(me.login[0])}</span>
         <div style="flex:1;min-width:0"><b>متصل بـ GitHub ✓</b><span>@${esc(me.login)} — المستودع ${esc(cfg.owner)}/${esc(cfg.repo)}</span></div>
         <button class="btn btn-sm btn-ghost" type="button" id="logout">${icon("close")} قطع الاتصال</button></div>`;
-      $("#logout").onclick = () => { if (!confirm("قطع الاتصال وحذف المفتاح من هذا الجهاز؟")) return; cfg.token = ""; saveCfg(); me = null; renderConn(); };
+      $("#logout").onclick = async () => {
+        if (!(await ask({ title: "قطع الاتصال بـ GitHub؟", description: "سيُحذف المفتاح من هذا الجهاز، وتحتاج تلصقه من جديد للنشر.", confirmLabel: "قطع الاتصال", cancelLabel: "إلغاء" }))) return;
+        cfg.token = ""; saveCfg(); me = null; renderConn(); update();
+      };
       return;
     }
     connBox.innerHTML = `<section class="panel setup" style="margin-top:0">
@@ -187,13 +193,19 @@
   function setKind(k, keep) {
     kind = k;
     $$("#kind-tabs .tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.k === k));
+    if (g.kind) g.kind.update({ value: k });
     $$("[data-for]", form).forEach((el) => (el.hidden = !el.dataset.for.split(" ").includes(k)));
     $("#lbl-id").textContent = k === "movie" ? "رقم الفيلم *" : k === "manga" ? "رقم الفصل *" : "رقم الحلقة *";
     F("id").placeholder = k === "movie" ? "M29" : k === "manga" ? "1153 أو SP2" : "1205";
     if (!keep) { resetForm(); }
     update();
   }
-  $("#kind-tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-k]"); if (!t) return; if (editing && !confirm("إلغاء التعديل الحالي؟")) return; editing = null; setKind(t.dataset.k); });
+  async function chooseKind(k) {
+    if (k === kind) return;
+    if (editing && !(await ask({ title: "إلغاء التعديل الحالي؟", description: "التغييرات اللي ما نشرتها راح تضيع.", confirmLabel: "إلغاء التعديل", cancelLabel: "متابعة التعديل", destructive: true }))) { if (g.kind) g.kind.update({ value: kind }); return; }
+    editing = null; setKind(k);
+  }
+  $("#kind-tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-k]"); if (t) chooseKind(t.dataset.k); });
 
   function nextId(k) {
     const nums = (data[k] || []).map((x) => parseFloat(String(x.id).replace(/[^\d.]/g, ""))).filter((n) => !isNaN(n) && n > 0);
@@ -209,7 +221,14 @@
     $("#poster-prev").innerHTML = "";
     $("#editing-bar").hidden = true;
     $("#publish-btn .lbl").textContent = "نشر";
+    syncGlass();
     update();
+  }
+  /* يُبقي عناصر الزجاج مطابقة للحقول الأصلية المخفية */
+  function syncGlass() {
+    const t = form.querySelector('input[name="type"]:checked');
+    if (g.type && t) g.type.update({ value: t.value });
+    if (g.credits) g.credits.update({ checked: F("defaultCredits").checked });
   }
 
   function build() {
@@ -283,6 +302,7 @@
     $("#out").textContent = itemStr(merge(editing ? (data[kind] || []).find((x) => String(x.id) === editing.id) : null, o));
     const btn = $("#publish-btn");
     btn.disabled = !!errs.length || !me;
+    if (g.publish) g.publish.update({ disabled: !!errs.length || !me, label: editing ? "حفظ التعديلات" : "نشر" });
     $("#publish-hint").textContent = !me ? "اربط اللوحة بـ GitHub أولاً (بالأعلى)" : errs.length ? "أكمل الحقول المطلوبة" : editing ? `سيتم حفظ التعديلات على ${KIND_AR[kind]} ${o.id}` : `سيتم نشر ${KIND_AR[kind]} ${o.id} في الموقع`;
   }
   form.addEventListener("input", update);
@@ -327,12 +347,10 @@
   }
 
   /* ---------------- النشر ---------------- */
-  $("#publish-btn").addEventListener("click", async () => {
+  async function publish() {
     const o = build();
     const { errs } = validate(o);
-    if (errs.length) return A.toast(errs[0]);
-    const btn = $("#publish-btn"); btn.disabled = true;
-    const lbl = $(".lbl", btn), old = lbl.textContent; lbl.textContent = "جاري النشر…";
+    if (errs.length) { A.toast(errs[0], "warning"); throw new Error(errs[0]); }
     const wasEditing = editing;
     try {
       const file = FILES[kind];
@@ -349,13 +367,41 @@
         }
         return arr;
       }, msg);
-      showDone(o, !!wasEditing);
       renderManage();
+      return { o, edited: !!wasEditing, k: kind };
     } catch (e) {
-      A.toast("فشل النشر");
-      $("#checks").insertAdjacentHTML("afterbegin", `<div class="chk bad">⛔ فشل النشر: ${esc(e.status !== undefined ? ghError(e) : e.message)}</div>`);
-    } finally { lbl.textContent = old; update(); }
+      const m = e.status !== undefined ? ghError(e) : e.message;
+      A.toast("فشل النشر: " + m, "error");
+      $("#checks").insertAdjacentHTML("afterbegin", `<div class="chk bad">⛔ فشل النشر: ${esc(m)}</div>`);
+      throw e;
+    }
+  }
+  $("#publish-btn").addEventListener("click", async () => {
+    const btn = $("#publish-btn"); btn.disabled = true;
+    const lbl = $(".lbl", btn), old = lbl.textContent; lbl.textContent = "جاري النشر…";
+    try { const r = await publish(); showDone(r.o, r.edited); } catch (e) { /* عُرض الخطأ */ }
+    finally { lbl.textContent = old; update(); }
   });
+  /* بعد النشر بالزجاج: إشعار + متابعة ظهورها على الموقع، ثم نموذج جديد */
+  function announce(r) {
+    const url = (r.k === "manga" ? "read.html?id=" : "watch.html?id=") + encodeURIComponent(r.o.id);
+    window.LG.toast.success(r.edited ? "تم حفظ التعديلات" : "تم النشر بنجاح", { description: `${KIND_AR[r.k]} ${r.o.id}${r.o.title ? " — " + r.o.title : ""}`, action: { label: "فتح", onAction: () => window.open(url, "_blank", "noopener") } });
+    window.LG.toast.promise(waitLive(r.o, r.edited, FILES[r.k]), { loading: "جاري تحديث الموقع… (أقل من دقيقتين عادةً)", success: "ظهرت الآن على الموقع للجميع 🎉", error: "تم الحفظ على GitHub ✓ — إذا ما ظهرت، شيّك تبويب Actions" });
+    setTimeout(() => { if (!editing || r.edited) { resetForm(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, 2600);
+  }
+  function waitLive(o, edited, file) {
+    const target = JSON.stringify(o), started = Date.now();
+    return new Promise((resolve, reject) => {
+      const t = setInterval(async () => {
+        try {
+          const live = await (await fetch(`data/${file}.json?t=${Date.now()}`, { cache: "no-store" })).json();
+          const hit = live.find((x) => String(x.id).toLowerCase() === o.id.toLowerCase());
+          if (hit && (!edited || JSON.stringify(Object.fromEntries(Object.keys(o).map((k) => [k, hit[k]]))) === target)) { clearInterval(t); resolve(); }
+        } catch (e) {}
+        if (Date.now() - started > 5 * 60e3) { clearInterval(t); reject(new Error("timeout")); }
+      }, 8000);
+    });
+  }
 
   /* نافذة النجاح + متابعة ظهور الحلقة على الموقع */
   let pollTimer;
@@ -394,6 +440,7 @@
     const box = $("#manage-list"); if (!box) return;
     const q = A.norm($("#manage-q").value);
     $$("#manage-kinds .chip").forEach((c) => c.setAttribute("aria-pressed", c.dataset.k === mKind));
+    if (g.mkinds) g.mkinds.update({ value: mKind });
     const items = (data[mKind] || []).map((x, i) => A.expand(Object.assign({ _i: i }, x), mKind)).filter((x) => !q || x._search.includes(q)).sort((a, b) => b.number - a.number || b._i - a._i);
     box.innerHTML = items.length ? items.map((x) => `<div class="m-row">
       <span class="thumb">${x.kind === "manga" ? `<span>${x.special ? "★" : esc(x.number)}</span>` : x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
@@ -410,11 +457,11 @@
     if (del) {
       if (!me) return A.toast("اربط اللوحة بـ GitHub أولاً");
       const id = del.dataset.del;
-      if (!confirm(`حذف ${KIND_AR[mKind]} ${id} نهائياً من الموقع؟`)) return;
+      if (!(await ask({ title: `حذف ${KIND_AR[mKind]} ${id}؟`, description: "سيُحذف من الموقع نهائياً.", confirmLabel: "حذف", cancelLabel: "إلغاء" }))) return;
       del.disabled = true;
       try {
         data[mKind] = await commitJSON(FILES[mKind], (arr) => arr.filter((x) => String(x.id).toLowerCase() !== id.toLowerCase()), `حذف ${KIND_AR[mKind]} ${id}`);
-        A.toast(`تم حذف ${KIND_AR[mKind]} ${id} ✓`); renderManage();
+        A.toast(`تم حذف ${KIND_AR[mKind]} ${id}`, "success"); renderManage();
       } catch (er) { A.toast("فشل الحذف: " + ghError(er)); del.disabled = false; }
     }
   });
@@ -443,7 +490,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   $("#cancel-edit").onclick = () => { editing = null; resetForm(); };
-  function syncCredits() { $("#rows-credits").hidden = F("defaultCredits").checked; }
+  function syncCredits() { $("#rows-credits").hidden = F("defaultCredits").checked; if (g.credits) g.credits.update({ checked: F("defaultCredits").checked }); }
   F("defaultCredits").addEventListener("change", syncCredits);
 
   /* ---------------- البانر ---------------- */
@@ -452,6 +499,7 @@
   function fillBanner() {
     const a = siteCfg.announcement || {};
     BF("show").checked = !!a.show; BF("image").value = a.image || ""; BF("link").value = a.link || ""; BF("alt").value = a.alt || "";
+    if (g.show) g.show.update({ checked: !!a.show });
     const sel = BF("featured");
     const eps = (data.episode || []).slice().sort((x, y) => (parseFloat(y.id) || 0) - (parseFloat(x.id) || 0));
     sel.innerHTML = `<option value="">تلقائي — أحدث حلقة مضافة</option>` + eps.map((e) => `<option value="${esc(e.id)}">${esc(e.id)} — ${esc(e.title || "")}</option>`).join("") + (data.movie || []).map((m) => `<option value="${esc(m.id)}">فيلم ${esc(m.number)} — ${esc(m.title || "")}</option>`).join("");
@@ -471,6 +519,15 @@
       BF("image").value = path; bForm.dataset.local = URL.createObjectURL(blob); bannerPrev(); A.toast("تم رفع البانر ✓ — اضغط حفظ");
     } catch (er) { A.toast("فشل رفع البانر: " + ghError(er)); }
   });
+  async function saveBanner() {
+    if (!me) { A.toast("اربط اللوحة بـ GitHub أولاً", "warning"); throw new Error("offline"); }
+    siteCfg = await commitJSON("site", (s) => {
+      s.announcement = Object.assign({}, s.announcement, { show: BF("show").checked, image: BF("image").value.trim(), link: BF("link").value.trim() || "#", alt: BF("alt").value.trim() });
+      const f = BF("featured").value;
+      if (f) s.featured = f; else delete s.featured;
+      return s;
+    }, "تحديث البانر والواجهة");
+  }
   $("#banner-save").addEventListener("click", async () => {
     if (!me) return A.toast("اربط اللوحة بـ GitHub أولاً");
     const btn = $("#banner-save"); btn.disabled = true;
@@ -503,7 +560,8 @@
     });
     return issues;
   }
-  $("#check-live").addEventListener("click", async () => {
+  $("#check-live").addEventListener("click", () => runCheck());
+  async function runCheck() {
     const box = $("#check-out"); box.innerHTML = '<div class="spinner"></div>';
     const out = [];
     for (const n of ["episodes", "movies", "manga", "site"]) {
@@ -515,7 +573,7 @@
       } catch (e) { out.push(`<div class="chk bad">تعذّر تحميل data/${n}.json</div>`); }
     }
     box.innerHTML = out.join("");
-  });
+  }
 
   /* ---------------- النسخ اليدوي (بديل بدون GitHub) ---------------- */
   const copy = async (t) => { try { await navigator.clipboard.writeText(t); A.toast("تم النسخ ✓"); } catch (e) { prompt("انسخ:", t); } };
@@ -524,12 +582,44 @@
   /* ---------------- التبويبات الرئيسية ---------------- */
   function setTab(t) {
     $$("#main-tabs .tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === t));
+    if (g.main) g.main.update({ value: t });
     $$("[data-view]").forEach((v) => (v.hidden = v.dataset.view !== t));
     if (t === "manage") renderManage();
     if (location.hash.slice(1) !== t) history.replaceState(null, "", "#" + t);
   }
   $("#main-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t); });
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["publish", "manage", "banner", "validate"].includes(h)) setTab(h); });
+
+  /* ---------------- المكونات الزجاجية الأصلية ---------------- */
+  /* عنصر أصلي مخفي يبقى مصدر الحقيقة للنموذج، والزجاج فوقه */
+  function shadow(native, before) { const host = document.createElement("div"); host.className = "lg-host"; (before || native).after(host); (before || native).hidden = true; return host; }
+  const fire = (el) => el.dispatchEvent(new Event("change", { bubbles: true }));
+  A.glass((LG) => {
+    const tabsFrom = (el, attr) => $$(".tab", el).map((b) => ({ value: b.dataset[attr], label: b.textContent.trim() }));
+    const cur = (el, attr) => (($$(".tab", el).find((b) => b.getAttribute("aria-selected") === "true") || {}).dataset || {})[attr];
+    g.main = LG.tabs($("#main-tabs"), { ariaLabel: "أقسام اللوحة", size: "lg", value: cur($("#main-tabs"), "t"), options: tabsFrom($("#main-tabs"), "t"), onChange: (v) => setTab(v) });
+    $("#main-tabs").classList.add("is-glass");
+    g.kind = LG.tabs($("#kind-tabs"), { ariaLabel: "نوع المنشور", size: "lg", value: kind, options: tabsFrom($("#kind-tabs"), "k"), onChange: (v) => chooseKind(v) });
+    $("#kind-tabs").classList.add("is-glass");
+    const typeBox = $(".type-opts", form);
+    const typeNow = (form.querySelector('input[name="type"]:checked') || {}).value || "manga";
+    g.type = LG.tabs(shadow(typeBox), { ariaLabel: "نوع الحلقة", size: "lg", value: typeNow, options: [{ value: "manga", label: "مانجا" }, { value: "filler", label: "فلر" }, { value: "remaster", label: "مُعاد إنتاجها" }, { value: "special", label: "خاصة" }],
+      onChange: (v) => { const r = form.querySelector(`input[name="type"][value="${v}"]`); if (r) { r.checked = true; fire(r); } } });
+    const credLabel = F("defaultCredits").closest("label");
+    g.credits = LG.checkbox(shadow(credLabel), { checked: F("defaultCredits").checked, label: "استخدم الطاقم الافتراضي للفريق", onChange: (v) => { F("defaultCredits").checked = v; fire(F("defaultCredits")); } });
+    const pubHost = document.createElement("div"); pubHost.className = "lg-publish"; $("#publish-btn").after(pubHost); $("#publish-btn").hidden = true;
+    g.publish = LG.action(pubHost, { label: editing ? "حفظ التعديلات" : "نشر", pendingLabel: "جاري النشر", successLabel: "تم النشر", errorLabel: "ما تم النشر — اضغط للمحاولة", material: "tinted", className: "bg-[#2f6bff] text-white" + (A.narrow(560) ? " w-full" : ""), size: "lg", resetAfter: 2400, disabled: $("#publish-btn").disabled, onAction: async () => announce(await publish()) });
+    g.mkinds = LG.tabs($("#manage-kinds"), { ariaLabel: "نوع المنشور", size: "md", value: mKind, options: [{ value: "episode", label: "الحلقات" }, { value: "movie", label: "الأفلام" }, { value: "manga", label: "المانجا" }], onChange: (v) => { mKind = v; renderManage(); } });
+    const mq = shadow($("#manage-q"), $("#manage-q").closest("label"));
+    LG.input(mq, { placeholder: "ابحث بالرقم أو الاسم…", ariaLabel: "بحث في المنشور", start: icon("search"), size: "md", clearLabel: "مسح", onChange: (v) => { $("#manage-q").value = v; renderManage(); } });
+    const showLabel = BF("show").closest("label");
+    g.show = LG.toggle(shadow(showLabel), { checked: BF("show").checked, label: "إظهار البانر في الصفحة الرئيسية", onChange: (v) => { BF("show").checked = v; } });
+    const saveHost = document.createElement("div"); $("#banner-save").after(saveHost); $("#banner-save").hidden = true;
+    LG.action(saveHost, { label: "حفظ البانر", pendingLabel: "جاري الحفظ", successLabel: "تم الحفظ", errorLabel: "ما تم الحفظ — اضغط للمحاولة", material: "tinted", className: "bg-[#2f6bff] text-white", size: "lg", resetAfter: 2400, onAction: saveBanner, onError: (er) => { if (er && er.message !== "offline") A.toast("فشل الحفظ: " + ghError(er), "error"); } });
+    const chk = document.createElement("div"); $("#check-live").after(chk); $("#check-live").hidden = true;
+    LG.button(chk, { label: "افحص الآن", icon: icon("check"), iconPosition: "start", material: "tinted", className: "bg-[#2f6bff] text-white", size: "md", onClick: runCheck });
+    update();
+  });
 
   /* ---------------- البدء ---------------- */
   setTab(["manage", "banner", "validate"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "publish");

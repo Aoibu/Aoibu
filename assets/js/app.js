@@ -239,9 +239,20 @@
     els.forEach((e) => io.observe(e));
   }
 
+  /* ---------------- الزجاج السائل (Liquid Glass UI) ----------------
+     assets/lg/liquid-glass.js يحمل المكونات الأصلية من مكتبة bilalgursen/liquid-glass.
+     الصفحة ترسم عناصر عادية أولاً، وعندما يجهز الزجاج تُستبدل بالمكونات الأصلية. */
+  const lgReady = new Promise((res) => {
+    if (window.LG) return res(window.LG);
+    window.addEventListener("lg:ready", () => res(window.LG), { once: true });
+  });
+  function glass(fn) { return lgReady.then((LG) => { try { return fn(LG); } catch (e) { console.warn("[glass]", e); } }); }
+  const narrow = (px) => window.matchMedia(`(max-width: ${px}px)`).matches;
+
   /* ---------------- رسالة منبثقة ---------------- */
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, kind) {
+    if (window.LG) { const f = (kind && window.LG.toast[kind]) || window.LG.toast; f(msg); return; }
     let t = $(".toast");
     if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
     t.textContent = msg; t.classList.add("show");
@@ -280,10 +291,20 @@
           ${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}" ${n.key === page ? 'aria-current="page"' : ""}>${n.dot ? '<span class="dot"></span>' : ""}${n.label}</a>`).join("")}
         </nav>
         <div class="header-actions">
-          <button class="search-trigger" type="button" data-open-search aria-label="بحث">${icon("search")}<span>ابحث برقم الحلقة أو اسمها…</span><kbd>/</kbd></button>
-          <button class="icon-btn theme-toggle" type="button" aria-label="تبديل الوضع الليلي/النهاري">${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
+          <span class="lg-slot" data-slot="search"><button class="search-trigger" type="button" data-open-search aria-label="بحث">${icon("search")}<span>ابحث برقم الحلقة أو اسمها…</span><kbd>/</kbd></button></span>
+          <span class="lg-slot" data-slot="theme"><button class="icon-btn theme-toggle" type="button" aria-label="تبديل الوضع الليلي/النهاري">${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button></span>
         </div></div>`;
       $(".theme-toggle", header).addEventListener("click", toggleTheme);
+      glass((LG) => {
+        LG.group($(".main-nav", header), { ariaLabel: "القائمة الرئيسية", material: "clear", size: "md", items: NAV.map((n) => ({ label: n.label, href: n.href, current: n.key === page })) });
+        const searchProps = () => (narrow(1180)
+          ? { icon: icon("search"), ariaLabel: "بحث", title: "بحث (/)", className: "w-10 !px-0", material: "clear", size: "md", onClick: openSearch }
+          : { label: "ابحث برقم الحلقة أو اسمها…", icon: icon("search"), iconPosition: "start", material: "clear", size: "md", onClick: openSearch, className: "min-w-64 !justify-start" });
+        const s = LG.button($('[data-slot="search"]', header), searchProps());
+        window.matchMedia("(max-width: 1180px)").addEventListener("change", () => s.update(Object.assign({ label: undefined, className: undefined, iconPosition: undefined }, searchProps())));
+        const themeIcon = () => icon(document.documentElement.getAttribute("data-theme") === "light" ? "sun" : "moon");
+        const t = LG.button($('[data-slot="theme"]', header), { icon: themeIcon(), ariaLabel: "تبديل الوضع الليلي/النهاري", className: "w-10 !px-0", material: "clear", size: "md", onClick: () => { toggleTheme(); t.update({ icon: themeIcon() }); } });
+      });
     }
     const tab = document.createElement("div");
     tab.className = "tabbar";
@@ -291,6 +312,12 @@
       ${NAV.slice(0, 4).map((n) => `<a href="${n.href}" data-nav="${n.key}" ${n.key === page ? 'aria-current="page"' : ""}>${icon(n.icon)}<span>${n.label}</span></a>`).join("")}
       <button type="button" data-open-search>${icon("search")}<span>بحث</span></button></nav>`;
     document.body.appendChild(tab);
+    glass((LG) => {
+      const items = NAV.slice(0, 4).map((n) => ({ icon: icon(n.icon), label: n.label, href: n.href, current: n.key === page, className: "!flex-1 !flex-col !gap-0.5 !px-1 !text-[11px]" + (n.key === page ? " !text-[#3291FF]" : "") }));
+      items.push({ icon: icon("search"), label: "بحث", onClick: openSearch, className: "!flex-1 !flex-col !gap-0.5 !px-1 !text-[11px]" });
+      tab.classList.add("is-glass");
+      LG.group($("nav", tab), { ariaLabel: "تنقل سريع", size: "lg", material: "clear", className: "w-full", items });
+    });
 
     const footer = $("#site-footer");
     if (footer) {
@@ -368,6 +395,10 @@
 
   /* ---------------- التهيئة ---------------- */
   async function init() {
+    if (!document.querySelector(".lg-aurora")) {
+      const a = document.createElement("div"); a.className = "lg-aurora"; a.setAttribute("aria-hidden", "true"); a.innerHTML = "<i></i><i></i><i></i>";
+      document.body.prepend(a);
+    }
     const site = await loadSite();
     renderChrome(site);
     document.addEventListener("click", (e) => { if (e.target.closest("[data-open-search]")) { e.preventDefault(); openSearch(); } });
@@ -383,5 +414,5 @@
   const ready = new Promise((r) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r) : r()));
   const siteReady = ready.then(init);
 
-  window.Aoibu = { $, $$, esc, icon, norm, store, qs, TYPES, expand, describeJSONError, loadJSON, loadLibrary, loadSite, siteReady, showDataError, history, fmtDate, isNew, card, typeBadge, tagBadges, reveal, toast, share, byNumber, byDateDesc, hostName, toEmbed, openSearch, DataError };
+  window.Aoibu = { glass, narrow, $, $$, esc, icon, norm, store, qs, TYPES, expand, describeJSONError, loadJSON, loadLibrary, loadSite, siteReady, showDataError, history, fmtDate, isNew, card, typeBadge, tagBadges, reveal, toast, share, byNumber, byDateDesc, hostName, toEmbed, openSearch, DataError };
 })();

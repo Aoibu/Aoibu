@@ -26,7 +26,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=4">
+<link rel="stylesheet" href="assets/css/main.css?v=5">
+<link rel="stylesheet" href="assets/lg/liquid-glass.css?v=5">
 <!-- Google Analytics + Tag Manager -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9KLX7081KN"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-9KLX7081KN");
@@ -59,12 +60,16 @@
   <div style="font-family:var(--font-display);font-size:88px;line-height:1;background:linear-gradient(135deg,var(--brand),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent">404</div>
   <h1 style="font-size:26px;margin:12px 0 8px">القضية غامضة… الصفحة غير موجودة</h1>
   <p style="color:var(--text-2)">ربما تغيّر الرابط أو حُذف المحتوى. جرّب البحث عن الحلقة برقمها.</p>
-  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px"><a class="btn btn-primary" href="./">العودة للرئيسية</a><button class="btn" type="button" data-open-search>ابحث عن حلقة</button></div>
+  <div class="lg-row" id="nf-actions" style="justify-content:center;margin-top:22px"><span class="lg-slot" data-slot="home"><a class="btn btn-primary" href="./">العودة للرئيسية</a></span><span class="lg-slot" data-slot="find"><button class="btn" type="button" data-open-search>ابحث عن حلقة</button></span></div>
+<script>window.addEventListener("DOMContentLoaded",function(){Aoibu.glass(function(LG){
+  LG.button(document.querySelector('[data-slot="home"]'),{label:"العودة للرئيسية",href:"./",icon:Aoibu.icon("home"),iconPosition:"start",material:"tinted",className:"bg-[#2f6bff] text-white",size:"lg"});
+  LG.button(document.querySelector('[data-slot="find"]'),{label:"ابحث عن حلقة",icon:Aoibu.icon("search"),iconPosition:"start",material:"clear",size:"lg",onClick:function(){Aoibu.openSearch();}});
+});});</script>
 </div></div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/glass.js?v=4"></script>
-<script src="assets/js/app.js?v=4"></script>
+<script src="assets/lg/liquid-glass.js?v=5" defer></script>
+<script src="assets/js/app.js?v=5"></script>
 
 </body>
 </html>

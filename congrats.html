@@ -26,7 +26,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=4">
+<link rel="stylesheet" href="assets/css/main.css?v=5">
+<link rel="stylesheet" href="assets/lg/liquid-glass.css?v=5">
 <!-- Google Analytics + Tag Manager -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9KLX7081KN"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-9KLX7081KN");
@@ -46,8 +47,8 @@
 </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/glass.js?v=4"></script>
-<script src="assets/js/app.js?v=4"></script>
+<script src="assets/lg/liquid-glass.js?v=5" defer></script>
+<script src="assets/js/app.js?v=5"></script>
 <script>
 (async function(){
   const A = window.Aoibu, {$, esc} = A, site = await A.siteReady, URL_ = site.endpoints.congrats;
@@ -57,11 +58,22 @@
       list.innerHTML = data.length ? data.slice().reverse().map((row) => `<div class="comment"><span class="avatar">${esc(String(row[0]||"؟").trim().charAt(0))}</span><div class="comment-box"><div class="comment-head"><b>${esc(row[0])}</b><time>${row[2] ? new Date(row[2]).toLocaleDateString("ar",{year:"numeric",month:"short",day:"numeric"}) : ""}</time></div><div class="comment-body">${esc(row[1])}</div></div></div>`).join("") : '<p style="text-align:center;color:var(--text-3)">لا توجد تعليقات بعد، كن الأول! ✨</p>';
     } catch(e){ list.innerHTML = '<p style="text-align:center;color:var(--text-3)">حدث خطأ أثناء تحميل التعليقات.</p>'; }
   }
+  /* يرسل التعليق ويرجع Promise — زر الزجاج يعرض الانتظار والنجاح عليه */
+  async function send() {
+    const form = $("#congratsForm");
+    if (!form.reportValidity()) throw new Error("invalid");
+    await fetch(URL_, { method: "POST", mode: "no-cors", body: JSON.stringify({ name: $("#userName").value, message: $("#userMsg").value }) });
+    form.reset(); setTimeout(load, 2000);
+  }
   $("#congratsForm").addEventListener("submit", async (e) => {
-    e.preventDefault(); const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "جاري الإرسال…";
-    try { await fetch(URL_, { method: "POST", mode: "no-cors", body: JSON.stringify({ name: $("#userName").value, message: $("#userMsg").value }) }); A.toast("تم إرسال تعليقك! سيظهر خلال ثوانٍ 💙"); e.target.reset(); setTimeout(load, 2000); }
-    catch(err){ A.toast("حدث خطأ، حاول مرة أخرى"); }
+    e.preventDefault(); const btn = $("#submitBtn"); if (!btn) return; btn.disabled = true; btn.textContent = "جاري الإرسال…";
+    try { await send(); A.toast("تم إرسال تعليقك! سيظهر خلال ثوانٍ 💙", "success"); }
+    catch(err){ if (err.message !== "invalid") A.toast("حدث خطأ، حاول مرة أخرى", "error"); }
     finally { btn.disabled = false; btn.textContent = "إرسال التعليق ✨"; }
+  });
+  A.glass((LG) => {
+    const btn = $("#submitBtn"), host = document.createElement("div"); btn.replaceWith(host);
+    LG.action(host, { label: "إرسال التعليق", pendingLabel: "جاري الإرسال", successLabel: "وصل تعليقك", errorLabel: "ما وصل — اضغط للمحاولة", material: "tinted", className: "bg-[#2f6bff] text-white", size: "lg", resetAfter: 2600, onAction: send, onError: (err) => { if (err && err.message !== "invalid") A.toast("حدث خطأ، حاول مرة أخرى", "error"); } });
   });
   load();
 })();
