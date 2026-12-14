@@ -5,7 +5,7 @@
 #    Create instance ← Show advanced options ← Management ← Initialization script ← Paste
 #  عدّل السطور الثلاثة التالية فقط، والباقي يشتغل وحده (حوالي 5 دقائق بعد التشغيل).
 # ============================================================================
-DOMAIN="aoibu-video.duckdns.org"        # النطاق المجاني من duckdns.org
+DOMAIN="aoibu-video.dynv6.net"          # النطاق المجاني (من dynv6.com أو desec.io)
 PASSWORD="ChangeMe-Aoibu-2026"          # كلمة سر صفحة الرفع (12 حرفاً على الأقل، إنجليزي وأرقام)
 SITE="aoibu.github.io"                  # الموقع المسموح له يشغّل الفيديوهات (يمنع سرقة السيرفر)
 # ============================================================================
