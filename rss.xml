@@ -6,7 +6,15 @@
   <description>مكتبة فريق اويبو للترجمة: شاهد حلقات وأفلام المحقق كونان مترجمة للعربية بجودة عالية، واقرأ فصول المانجا.</description>
   <language>ar</language>
   <atom:link href="https://aoibu.github.io/Aoibu/rss.xml" rel="self" type="application/rss+xml" />
-  <lastBuildDate>Sun, 06 Dec 2026 12:00:00 GMT</lastBuildDate>
+  <lastBuildDate>Sun, 13 Dec 2026 12:00:00 GMT</lastBuildDate>
+  <item>
+    <title>الحلقة 1223 — جريمة قتل في جزيرة ميسوهيتو - الوقوع!</title>
+    <link>https://aoibu.github.io/Aoibu/watch.html?id=1223</link>
+    <guid isPermaLink="true">https://aoibu.github.io/Aoibu/watch.html?id=1223</guid>
+    <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+    <description>الحلقة 1223 (فلر) من المحقق كونان مترجمة للعربية — فريق اويبو.</description>
+    <enclosure url="assets/posters/episode-1223-mxlzmhre.webp" type="image/jpeg" length="0" />
+  </item>
   <item>
     <title>الحلقة 1222 — لغز خزانة الكتب النادرة</title>
     <link>https://aoibu.github.io/Aoibu/watch.html?id=1222</link>
@@ -224,14 +232,6 @@
     <pubDate>Sun, 29 Mar 2026 12:00:00 GMT</pubDate>
     <description>لقد ذهبتُ برفقة (ران) والعم (كوجورو) إلى متحف الفنون الذي عرضته (يوكو أوكينو) في التلفاز! المتحف يعرض أعمالاً للفن الحديث موضوعها الأساسي هو 'الأشكال اللولبية'، وحتى مبنى المتحف نفسه يُعتبر من تصميم الفنان صاحب الأعمال! بينما كنا نتجول في أرجاء المتحف برفقة المنسقة، سمعنا فجأة صوت إطلاق نار!؟</description>
     <enclosure url="https://i.ibb.co/tPZbg2xZ/12522.webp" type="image/jpeg" length="0" />
-  </item>
-  <item>
-    <title>الحلقة 1194 — كيد ضد هاكوبا العرش الازرق (الجزء الثاني)</title>
-    <link>https://aoibu.github.io/Aoibu/watch.html?id=1194</link>
-    <guid isPermaLink="true">https://aoibu.github.io/Aoibu/watch.html?id=1194</guid>
-    <pubDate>Sun, 22 Mar 2026 12:00:00 GMT</pubDate>
-    <description>لاحظتُ شيئًا مريبًا بشأن الإجراءات الأمنية التي اتخذها كايتو كيد، الذي كان يسعى وراء &quot;العرش الأزرق&quot; المعروض في قاعة العرض السماوية ببرج شجرة الجرس، فهرعتُ إلى قاعة العرض! عندما وصلتُ، وجدتُ الرئيس الراحل يوشيدا، الذي بنى قاعة العرض، وكايتو كيد، وكان مدخل قاعة العرض مغلقًا! لحلّ القضية، طلبنا من كيد </description>
-    <enclosure url="https://i.ibb.co/yc6x2xcj/11887.webp" type="image/jpeg" length="0" />
   </item>
 </channel>
 </rss>
