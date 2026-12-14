@@ -130,6 +130,7 @@
     "type": "remaster",
     "date": "2025-08-19",
     "poster": "https://a.top4top.io/p_3520vq7la4.jpeg",
+    "video": "https://github.com/Aoibu/Aoibu/releases/download/v-170/170.mp4",
     "servers": [
       {"name": "Aoibu Server Multi-Quality", "url": "https://fast.wistia.net/embed/iframe/w5suz6hs5x?web_component=true&seo=true"},
       {"name": "GDrive", "url": "https://drive.google.com/file/d/1U0c8kAniH3aiRvg59jqIn65Ikn4HtMRm/preview"},
