@@ -57,6 +57,7 @@
     "type": "remaster",
     "date": "2025-08-10",
     "poster": "https://f.top4top.io/p_3509jusyq2.jpeg",
+    "video": "https://github.com/Aoibu/Aoibu/releases/download/v-153/153.mp4",
     "servers": [
       {"name": "Aoibu Server 1080p", "url": "https://embed-ssl.wistia.com/deliveries/93608e2410c671f5513af8ee7832a65f.mp4"},
       {"name": "Aoibu Server 720p", "url": "https://embed-ssl.wistia.com/deliveries/f08b51590ad396e3bf7d57cb4cc74f808b704772.mp4"},
