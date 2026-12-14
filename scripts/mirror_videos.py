@@ -245,6 +245,7 @@ def main():
                 ok = v == "auto"
             if ok:
                 todo.append((kind, it))
+    todo.sort(key=lambda t: (t[0] == "movies", -float(t[1].get("number") or 0)))  # الأحدث أولاً، والأفلام آخراً
     print(f"عناصر للنسخ: {len(todo)} — {', '.join(str(i['id']) for _, i in todo)}", flush=True)
     if args.check:
         with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as f:
