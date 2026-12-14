@@ -472,6 +472,7 @@
     "type": "manga",
     "date": "2025-08-03",
     "poster": "https://a.top4top.io/p_3507l4odu4.jpeg",
+    "video": "https://github.com/Aoibu/Aoibu/releases/download/v-1170/1170.mp4",
     "servers": [
       {"name": "earnvids", "url": "https://mivalyo.com/embed/5jeuhw9h228d"},
       {"name": "GDrive", "url": "https://drive.google.com/file/d/1W_rqGQKTCKcmmDy51bYOnBRjK-xam_Xg/preview"},
