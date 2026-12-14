@@ -111,31 +111,92 @@ def drive_id(u):
 
 
 def is_mega(u):
-    return bool(re.search(r"mega\.nz/(file|#!)", u or ""))
+    return bool(re.search(r"mega\.nz/(file/|folder/|embed/|#!|#F!)", u or ""))
+
+
+def is_mediafire(u):
+    return bool(re.search(r"^https?://(www\.)?mediafire\.com/file/", u or ""))
+
+
+def is_direct(u):
+    return bool(re.search(r"^https?://[^?#]+\.(mp4|mkv|m4v|webm|mov)(\?|#|$)", u or "", re.I))
+
+
+def kind_of(u):
+    if drive_id(u):
+        return "drive"
+    if is_mega(u):
+        return "mega"
+    if is_mediafire(u):
+        return "mediafire"
+    if is_direct(u):
+        return "direct"
+    return None
 
 
 def sources(it):
+    """كل الروابط اللي نقدر ننزّل منها: Drive و Mega و MediaFire وملفات mp4 مباشرة —
+    من حقول drive/mega والتحميل والسيرفرات. Drive أولاً لأنه الأسرع."""
     cands = [it.get("drive"), it.get("mega")]
     cands += [d.get("url") for d in it.get("downloads") or [] if isinstance(d, dict)]
+    cands += [s.get("url") for s in it.get("servers") or [] if isinstance(s, dict)]
     seen, res = set(), []
     for u in cands:
-        if u and u not in seen and (drive_id(u) or is_mega(u)):
+        if u and u not in seen and kind_of(u):
             seen.add(u)
             res.append(u)
-    return res
+    order = {"drive": 0, "mediafire": 1, "direct": 2, "mega": 3}
+    return sorted(res, key=lambda u: order[kind_of(u)])
 
 
-def download(url, dest):
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
+def curl_to(url, dest):
+    name = os.path.join(dest, "video.bin")
+    run(["curl", "-fL", "--retry", "3", "-sS", "-A", UA, "-o", name, url])
+    return name
+
+
+def mediafire_link(url):
+    page = out(["curl", "-fsSL", "--retry", "3", "-A", UA, url])
+    m = re.search(r'href="(https?://download\d*\.mediafire\.com/[^"]+)"', page)
+    if m:
+        return m.group(1)
+    m = re.search(r'data-scrambled-url="([^"]+)"', page)
+    if m:
+        import base64
+        return base64.b64decode(m.group(1)).decode()
+    raise RuntimeError("ما لقيت رابط التحميل في صفحة MediaFire (الملف محذوف أو خاص؟)")
+
+
+def mega_link(u):
+    m = re.search(r"mega\.nz/embed/([\w-]+)#([\w-]+)", u)
+    return f"https://mega.nz/file/{m.group(1)}#{m.group(2)}" if m else u
+
+
+def download(url, dest, num=None):
     os.makedirs(dest, exist_ok=True)
     before = set(os.listdir(dest))
-    if drive_id(url):
+    k = kind_of(url)
+    if k == "drive":
         run(["gdown", "--quiet", "--continue", drive_id(url), "-O", dest + "/"])
+    elif k == "mega":
+        run(["megatools", "dl", "--no-progress", "--path", dest, mega_link(url)])
+    elif k == "mediafire":
+        curl_to(mediafire_link(url), dest)
     else:
-        run(["megatools", "dl", "--no-progress", "--path", dest, url])
-    files = [f for f in set(os.listdir(dest)) - before if not f.endswith((".part", ".megatmp"))]
+        curl_to(url, dest)
+    files = [os.path.join(dest, f) for f in set(os.listdir(dest)) - before
+             if not f.endswith((".part", ".megatmp")) and os.path.isfile(os.path.join(dest, f))]
     if not files:
         raise RuntimeError("لم يتم تحميل أي ملف")
-    path = max((os.path.join(dest, f) for f in files), key=os.path.getsize)
+    if len(files) > 1 and num:  # رابط مجلد نزّل أكثر من ملف → نختار ملف هذه الحلقة بالاسم
+        mine = [f for f in files if re.search(rf"(?<!\d){re.escape(num)}(?!\d)", os.path.basename(f))]
+        if len(mine) != 1:
+            raise RuntimeError(f"المجلد فيه {len(files)} ملفات وما قدرت أحدد ملف الحلقة {num}")
+        files = mine
+    path = max(files, key=os.path.getsize)
     if os.path.getsize(path) < 5 * 1024 * 1024:
         raise RuntimeError(f"الملف صغير جداً ({os.path.getsize(path)} بايت) — غالباً صفحة خطأ وليس فيديو")
     return path
@@ -260,7 +321,7 @@ def main():
         print(f"\n===== {kind} {iid} =====", flush=True)
         srcs = sources(it)
         if not srcs:
-            print("  ! لا يوجد رابط Drive أو Mega لهذا العنصر")
+            print("  ! لا يوجد رابط Drive أو Mega أو MediaFire أو ملف mp4 مباشر لهذا العنصر")
             failed.append(iid)
             if it.get("video") == "auto":
                 git_sync_write(kind, iid, "failed")
@@ -270,7 +331,7 @@ def main():
         url, err = None, None
         for s in srcs:
             try:
-                src = download(s, os.path.join(WORK, "in"))
+                src = download(s, os.path.join(WORK, "in"), str(it.get("number") or "") or None)
                 dst = os.path.join(WORK, "out.mp4")
                 convert(src, dst)
                 os.remove(src)
