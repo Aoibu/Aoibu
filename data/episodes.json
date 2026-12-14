@@ -326,6 +326,7 @@
     "type": "filler",
     "date": "2025-08-15",
     "poster": "https://b.top4top.io/p_3514k0ec40.jpeg",
+    "video": "https://github.com/Aoibu/Aoibu/releases/download/v-1161/1161.mp4",
     "servers": [
       {"name": "Wistia Multi-quality", "url": "https://fast.wistia.net/embed/iframe/730lvh6qtq"},
       {"name": "GDrive Multi-quality", "url": "https://drive.google.com/file/d/19vwTNjIfVsnlyRP-BS4I_zlibxYJt9kP/preview"},
