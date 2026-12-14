@@ -19,7 +19,7 @@
       <div class="hero-bg">${featured.poster ? `<img src="${esc(featured.poster)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>
       <div class="container">
         <div>
-          <div class="hero-eyebrow"><span class="live"></span>${isEp ? "أحدث حلقة مترجمة" : "مميز الآن"}${A.isNew(featured.date) ? '<span class="lg-slot" data-slot="new"></span>' : ""}</div>
+          <div class="hero-eyebrow"><span class="live"></span>${isEp ? "أحدث حلقة مترجمة" : "مميز الآن"}${A.isNew(featured.date) ? '<span class="badge badge-new">جديد</span>' : ""}</div>
           <h1><span class="num">${isEp ? `المحقق كونان — الحلقة ${esc(featured.id)}` : featured.kind === "movie" ? `الفيلم ${featured.number}` : ""}</span>${esc(featured._title)}</h1>
           <div class="hero-meta">${A.typeBadge(featured)}${A.tagBadges(featured)}${featured.date ? `<span class="badge no-dot">${icon("clock")} ${esc(A.fmtDate(featured.date))}</span>` : ""}</div>
           ${featured.story ? `<p class="hero-story">${esc(featured.story)}</p>` : ""}
@@ -41,8 +41,6 @@
     A.glass((LG) => {
       LG.button($('[data-slot="watch"]', hero), { label: "شاهد الآن", href: featured._url, icon: icon("play", "fill"), iconPosition: "start", material: "tinted", size: "lg", className: "bg-[#2f6bff] text-white" });
       LG.button($('[data-slot="browse"]', hero), { label: "تصفّح المكتبة", href: "#library", icon: icon("list"), iconPosition: "start", material: "clear", size: "lg" });
-      const nb = $('[data-slot="new"]', hero);
-      if (nb) LG.badge(nb, { text: "جديد", className: "bg-[#e5115f] text-white" });
     });
   }
 

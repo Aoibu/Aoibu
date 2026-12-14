@@ -18,8 +18,39 @@ import { GlassInput } from './components/liquid-glass/glass-input'
 import { GlassSelect } from './components/liquid-glass/glass-select'
 import { GlassToaster, toast } from './components/liquid-glass/glass-toast'
 
+/* ------------------------------------------------------------------ Arabic on the engine's canvases
+   The engine draws labels (the tabs' lens, the badge, what clear glass bends) on canvases that are not
+   in the page, so they draw left-to-right and Arabic comes out in the wrong order (brackets turned,
+   words swapped). Text with Arabic letters is drawn right-to-left instead. The anchor stays where the
+   engine put it (left / center / right are physical), so nothing moves. The library files are untouched. */
+const ARABIC = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/
+function rightToLeft(proto: Record<string, unknown> | undefined) {
+  if (!proto) return
+  for (const name of ['fillText', 'strokeText', 'measureText']) {
+    const original = proto[name] as ((this: CanvasRenderingContext2D, text: string, ...rest: unknown[]) => unknown) | undefined
+    if (typeof original !== 'function') continue
+    proto[name] = function (this: CanvasRenderingContext2D, text: string, ...rest: unknown[]) {
+      if (this.direction === 'rtl' || this.textAlign === 'start' || this.textAlign === 'end' || !ARABIC.test(String(text))) return original.call(this, text, ...rest)
+      const was = this.direction
+      this.direction = 'rtl'
+      try {
+        return original.call(this, text, ...rest)
+      } finally {
+        this.direction = was
+      }
+    }
+  }
+}
+rightToLeft(window.CanvasRenderingContext2D?.prototype as unknown as Record<string, unknown>)
+rightToLeft((window as unknown as { OffscreenCanvasRenderingContext2D?: { prototype: Record<string, unknown> } }).OffscreenCanvasRenderingContext2D?.prototype)
+
 type Html = string | undefined
 type Size = 'sm' | 'md' | 'lg'
+
+/** Arabic must keep its letters joined. The library animates a label that is plain text letter by
+ *  letter (each letter its own element, which breaks Arabic joining and order), and a label that is
+ *  an element as one word. So the site always hands it an element. */
+const Word = ({ children }: { children?: ReactNode }) => (children == null || children === '' ? null : <span className="lg-word" dir="auto">{children}</span>)
 
 /** One of the site's own inline SVG icons, as a React node. */
 const Icon = ({ html }: { html: Html }) => (html ? <span className="contents" dangerouslySetInnerHTML={{ __html: html }} /> : null)
@@ -76,13 +107,13 @@ function button(host: Element, p: ButtonProps) {
         return (
           <GlassButton asChild {...common}>
             <a href={q.href} target={q.target} rel={q.target ? 'noopener' : undefined} aria-label={q.ariaLabel} title={q.title} onClick={q.onClick as never}>
-              {q.label}
+              <Word>{q.label}</Word>
             </a>
           </GlassButton>
         )
       return (
         <GlassButton {...common} type="button" aria-label={q.ariaLabel} title={q.title} disabled={q.disabled} onClick={q.onClick as never}>
-          {q.label}
+          <Word>{q.label}</Word>
         </GlassButton>
       )
     },
@@ -193,13 +224,15 @@ const action = (host: Element, p: ActionProps) =>
   mount<ActionProps>(
     host,
     (q) => (
+      // Built left-to-right (its droplet is pinned to the right end): a left-to-right frame, Arabic words inside.
+      <div dir="ltr" className="contents">
       <GlassActionButton
         material={q.material}
         size={q.size}
         className={q.className}
-        pendingLabel={q.pendingLabel}
-        successLabel={q.successLabel}
-        errorLabel={q.errorLabel}
+        pendingLabel={q.pendingLabel ? <Word>{q.pendingLabel}</Word> : undefined}
+        successLabel={q.successLabel ? <Word>{q.successLabel}</Word> : undefined}
+        errorLabel={q.errorLabel ? <Word>{q.errorLabel}</Word> : undefined}
         resetAfter={q.resetAfter}
         resetKey={q.resetKey}
         disabled={q.disabled}
@@ -207,8 +240,9 @@ const action = (host: Element, p: ActionProps) =>
         onAction={q.onAction}
         onActionError={q.onError}
       >
-        {q.label}
+        <Word>{q.label}</Word>
       </GlassActionButton>
+      </div>
     ),
     p,
   )
@@ -261,8 +295,12 @@ function InputIsland({ p }: { p: InputProps }) {
   const [value, setValue] = useState(p.value ?? '')
   useEffect(() => setValue(p.value ?? ''), [p.value])
   return (
+    // The field is built left-to-right (its clear droplet is pinned to the right end), so it gets a
+    // left-to-right frame; the text inside stays Arabic and right-aligned.
+    <div dir="ltr" className="contents">
     <Field name={p.name}>
       <GlassInput
+        dir={p.dir ?? 'rtl'}
         className={p.className ?? 'w-full'}
         size={p.size}
         clearLabel={p.clearLabel ?? 'مسح'}
@@ -271,7 +309,6 @@ function InputIsland({ p }: { p: InputProps }) {
         aria-label={p.ariaLabel}
         type={p.type}
         inputMode={p.inputMode as never}
-        dir={p.dir}
         autoComplete="off"
         value={value}
         onValueChange={(v: string) => {
@@ -283,6 +320,7 @@ function InputIsland({ p }: { p: InputProps }) {
         }}
       />
     </Field>
+    </div>
   )
 }
 const input = (host: Element, p: InputProps) => mount<InputProps>(host, (q) => <InputIsland p={q} />, p)

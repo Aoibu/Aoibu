@@ -749,7 +749,7 @@ html, body { overflow-x: clip; }
 .steps { list-style: decimal; }
 .tabs.is-glass { background: none; border: 0; padding: 0; box-shadow: none; display: block; width: auto; }
 .filter-chips.is-glass { overflow-x: auto; overflow-y: hidden; padding: 6px 4px; margin: -6px -4px; max-width: calc(100% + 8px); scrollbar-width: none; }
-@media (max-width: 860px) { .filter-sort { flex: 1 1 100%; } .filters { gap: 12px; } }
+@media (max-width: 860px) { .filter-sort { flex: 1 1 100%; max-width: none; } .filters { gap: 12px; } }
 .filters { align-items: flex-end; }
 @media (max-width: 560px) { .lg-publish { flex: 1; display: flex; } }
 .lg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
