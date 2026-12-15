@@ -1,0 +1,30 @@
+name: جلب بوسترات الأفلام
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/conan-site-redesign-ohbba9]
+    paths: [scripts/fetch_posters.py, .github/workflows/fetch-posters.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  posters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pillow
+      - run: python3 scripts/fetch_posters.py
+      - name: حفظ البوسترات
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add assets/posters/movies
+          git diff --cached --quiet && exit 0
+          git commit -q -m "بوسترات أفلام المحقق كونان (من ويكيبيديا)"
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
