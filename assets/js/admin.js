@@ -574,6 +574,7 @@
     const eps = (data.episode || []).slice().sort((x, y) => (parseFloat(y.id) || 0) - (parseFloat(x.id) || 0));
     sel.innerHTML = `<option value="">تلقائي — أحدث حلقة مضافة</option>` + eps.map((e) => `<option value="${esc(e.id)}">${esc(e.id)} — ${esc(e.title || "")}</option>`).join("") + (data.movie || []).map((m) => `<option value="${esc(m.id)}">فيلم ${esc(m.number)} — ${esc(m.title || "")}</option>`).join("");
     sel.value = siteCfg.featured || "";
+    BF("voteEndpoint").value = (siteCfg.endpoints || {}).vote || "";
     bannerPrev();
   }
   function bannerPrev() { const v = BF("image").value.trim(); $("#banner-prev").innerHTML = v ? `<img src="${esc(bForm.dataset.local || v)}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)" onerror="this.remove()">` : ""; }
@@ -595,17 +596,24 @@
       s.announcement = Object.assign({}, s.announcement, { show: BF("show").checked, image: BF("image").value.trim(), link: BF("link").value.trim() || "#", alt: BF("alt").value.trim() });
       const f = BF("featured").value;
       if (f) s.featured = f; else delete s.featured;
+      s.endpoints = Object.assign({}, s.endpoints, { vote: BF("voteEndpoint").value.trim() });
+      if (!s.endpoints.vote) delete s.endpoints.vote;
       return s;
     }, "تحديث البانر والواجهة");
   }
   $("#banner-save").addEventListener("click", async () => {
     if (!me) return A.toast("اربط اللوحة بـ GitHub أولاً");
-    const btn = $("#banner-save"); btn.disabled = true;
+    const btn = $("#banner-save");
+    const ve = BF("voteEndpoint").value.trim();
+    if (ve && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ve)) return A.toast("رابط خادم التصويت لازم يكون بهذا الشكل: https://script.google.com/macros/s/…/exec", "warning");
+    btn.disabled = true;
     try {
       siteCfg = await commitJSON("site", (s) => {
         s.announcement = Object.assign({}, s.announcement, { show: BF("show").checked, image: BF("image").value.trim(), link: BF("link").value.trim() || "#", alt: BF("alt").value.trim() });
         const f = BF("featured").value;
         if (f) s.featured = f; else delete s.featured;
+        s.endpoints = Object.assign({}, s.endpoints, { vote: BF("voteEndpoint").value.trim() });
+        if (!s.endpoints.vote) delete s.endpoints.vote;
         return s;
       }, "تحديث البانر والواجهة");
       A.toast("تم حفظ البانر ✓ — يظهر خلال دقيقة");

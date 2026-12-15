@@ -4,9 +4,9 @@
   "description": "مكتبة فريق اويبو للترجمة: شاهد حلقات وأفلام المحقق كونان مترجمة للعربية بجودة عالية، واقرأ فصول المانجا.",
   "announcement": {
     "show": true,
-    "image": "assets/posters/banner-mwzhux96.webp",
-    "link": "watch.html?id=M29",
-    "alt": "اعلان تشويقي الفيلم 29 - شاهد الأن!"
+    "image": "assets/posters/banner-vote.webp",
+    "link": "Vote.html",
+    "alt": "مسابقة أفضل فيلم للمحقق كونان — صوّت الآن، النتائج 20/12"
   },
   "social": [
     {"name": "تيليجرام", "url": "https://t.me/Aoibu_Arabic", "icon": "telegram"},

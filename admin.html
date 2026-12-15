@@ -26,8 +26,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=7">
-<link rel="stylesheet" href="assets/lg/liquid-glass.css?v=5">
+<link rel="stylesheet" href="assets/css/main.css?v=8">
+<link rel="stylesheet" href="assets/lg/liquid-glass.css?v=8">
 <!-- Google Analytics + Tag Manager -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9KLX7081KN"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-9KLX7081KN");
@@ -204,7 +204,10 @@
       <label>وصف الصورة<input class="input" name="alt" placeholder="وصف قصير للبانر"></label>
       <h2 class="panel-title" style="margin-top:12px">⭐ الحلقة المميزة في أعلى الصفحة</h2>
       <select class="select" name="featured"></select>
-      <button class="btn btn-primary" type="button" id="banner-save">💾 حفظ البانر</button>
+      <h2 class="panel-title" style="margin-top:12px">🏆 مسابقة التصويت</h2>
+      <label>رابط خادم التصويت (Web app من Apps Script)<input class="input" name="voteEndpoint" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <small class="hint-inline">طريقة تجهيزه خطوة بخطوة في server/vote/README.md — اتركه فارغاً لإيقاف التصويت.</small>
+      <button class="btn btn-primary" type="button" id="banner-save">💾 حفظ البانر والإعدادات</button>
     </form>
   </section>
 
@@ -222,8 +225,8 @@
 <div class="overlay" id="done" hidden><div class="panel overlay-card" role="dialog" aria-modal="true"><button class="icon-btn" type="button" data-close-done aria-label="إغلاق" style="float:left">✕</button><div id="done-body" style="text-align:center;clear:both"></div></div></div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/lg/liquid-glass.js?v=5" defer></script>
-<script src="assets/js/app.js?v=7"></script>
+<script src="assets/lg/liquid-glass.js?v=8" defer></script>
+<script src="assets/js/app.js?v=8"></script>
 <script src="assets/js/admin.js?v=7"></script>
 </body>
 </html>

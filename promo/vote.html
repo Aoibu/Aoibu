@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<title>صور مسابقة التصويت</title>
+<!-- مولّد صور النشر: افتح vote.html?layout=post|post2|banner|og ثم خذ لقطة بنفس المقاس (scripts/render-promo.js) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&family=Readex+Pro:wght@400;500;600;700&display=block">
+<style>
+  :root { --gold: #f2c14e; --gold-2: #ffe29a; --gold-3: #b8811c; --ind-0: #05041a; --ind-1: #0b0a2e; --ind-2: #17145a; --ind-3: #2a2385; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--w); height: var(--h); overflow: hidden; background: var(--ind-0); }
+  body { font-family: "Readex Pro", sans-serif; color: #fff; }
+  .stage { position: relative; width: var(--w); height: var(--h); overflow: hidden; isolation: isolate;
+    background:
+      radial-gradient(60% 45% at var(--cx) var(--cy), #3a2fb0 0%, var(--ind-3) 22%, var(--ind-2) 45%, var(--ind-1) 70%, var(--ind-0) 100%); }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  /* سديم */
+  .nebula { filter: blur(calc(var(--u) * 6)); opacity: .9;
+    background:
+      radial-gradient(28% 22% at 18% 26%, rgba(98, 76, 255, .55), transparent 70%),
+      radial-gradient(26% 20% at 84% 72%, rgba(255, 45, 140, .28), transparent 70%),
+      radial-gradient(30% 26% at 78% 18%, rgba(40, 120, 255, .38), transparent 70%),
+      radial-gradient(30% 24% at 20% 84%, rgba(120, 60, 255, .35), transparent 70%); }
+  /* أشعة ضوء ذهبية من الوسط */
+  .rays { background: repeating-conic-gradient(from 0deg at var(--cx) var(--cy), rgba(255, 214, 120, .16) 0deg 3deg, transparent 3deg 11deg, rgba(160, 150, 255, .1) 11deg 13deg, transparent 13deg 22deg);
+    -webkit-mask: radial-gradient(55% 55% at var(--cx) var(--cy), #000 0%, rgba(0,0,0,.55) 35%, transparent 75%); mask: radial-gradient(55% 55% at var(--cx) var(--cy), #000 0%, rgba(0,0,0,.55) 35%, transparent 75%); mix-blend-mode: screen; }
+  .halo { background: radial-gradient(calc(var(--u) * 46) calc(var(--u) * 46) at var(--cx) var(--cy), rgba(255, 226, 154, .55), rgba(242, 193, 78, .22) 40%, transparent 72%); mix-blend-mode: screen; }
+  canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* البوسترات */
+  .posters { perspective: calc(var(--u) * 260); }
+  .p { position: absolute; left: 0; top: 0; width: var(--pw); aspect-ratio: 2 / 3; transform-style: preserve-3d;
+    transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotateZ(var(--rz)) rotateY(var(--ry)) rotateX(var(--rx)) scale(var(--s)); filter: blur(var(--b)) brightness(var(--br)); opacity: var(--o); }
+  .p .f { position: absolute; inset: 0; border-radius: calc(var(--pw) * .06); padding: calc(var(--pw) * .028);
+    background: linear-gradient(135deg, #fff6d2 0%, var(--gold) 22%, #8a5a10 48%, var(--gold-2) 70%, #c98a1e 100%);
+    box-shadow: 0 0 calc(var(--pw) * .12) rgba(255, 205, 90, .85), 0 0 calc(var(--pw) * .35) rgba(242, 170, 40, .45), 0 calc(var(--pw) * .08) calc(var(--pw) * .25) rgba(0, 0, 0, .6); }
+  .p img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: calc(var(--pw) * .04); }
+  .p .f::after { content: ""; position: absolute; inset: calc(var(--pw) * .028); border-radius: calc(var(--pw) * .04);
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .38) 44%, rgba(255, 255, 255, .05) 52%, transparent 60%); mix-blend-mode: screen; }
+  .p .trail { position: absolute; top: 50%; height: 60%; width: calc(var(--pw) * 1.8); translate: 0 -50%; border-radius: 99px; z-index: -1;
+    background: linear-gradient(var(--td), rgba(255, 220, 140, .55), rgba(255, 200, 90, .15) 40%, transparent); filter: blur(calc(var(--pw) * .06)); }
+  .p.hero .f { box-shadow: 0 0 calc(var(--pw) * .1) #ffe7a0, 0 0 calc(var(--pw) * .3) rgba(255, 196, 64, .95), 0 0 calc(var(--pw) * .7) rgba(242, 170, 40, .55), 0 calc(var(--pw) * .1) calc(var(--pw) * .3) rgba(0, 0, 0, .7); }
+  .p .tag { position: absolute; z-index: 2; top: calc(var(--pw) * -.09); inset-inline-start: 50%; translate: 50% 0; white-space: nowrap; font-weight: 700; font-size: calc(var(--pw) * .1);
+    padding: calc(var(--pw) * .025) calc(var(--pw) * .08); border-radius: 99px; background: linear-gradient(135deg, #ff4d8d, #e5115f); box-shadow: 0 0 calc(var(--pw) * .1) rgba(255, 45, 120, .8); }
+  /* الشعار */
+  .logo { position: absolute; left: var(--cx); top: var(--cy); width: var(--lw); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; z-index: 5; }
+  .logo::before { content: ""; position: absolute; inset: calc(var(--lw) * -.035); border-radius: 50%; padding: calc(var(--lw) * .022);
+    background: conic-gradient(from 210deg, #fff5cc, var(--gold), #7a4c0c, var(--gold-2), #fff5cc, var(--gold), #8a5a10, #fff5cc);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    filter: drop-shadow(0 0 calc(var(--lw) * .05) rgba(255, 210, 100, .95)); }
+  .logo .glass { position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+    background: radial-gradient(120% 120% at 30% 20%, rgba(255, 255, 255, .28), rgba(255, 255, 255, .06) 45%, rgba(20, 16, 80, .35) 100%);
+    backdrop-filter: blur(calc(var(--lw) * .05)) saturate(1.6); -webkit-backdrop-filter: blur(calc(var(--lw) * .05)) saturate(1.6);
+    box-shadow: inset 0 calc(var(--lw) * .015) calc(var(--lw) * .03) rgba(255, 255, 255, .55), inset 0 calc(var(--lw) * -.03) calc(var(--lw) * .06) rgba(10, 6, 60, .55), 0 0 calc(var(--lw) * .35) rgba(255, 200, 90, .55), 0 0 calc(var(--lw) * .9) rgba(120, 100, 255, .45); }
+  .logo .glass::after { content: ""; position: absolute; left: 12%; right: 12%; top: 5%; height: 38%; border-radius: 50%; background: linear-gradient(to bottom, rgba(255, 255, 255, .5), transparent); filter: blur(1px); }
+  .logo img { position: relative; width: 74%; filter: drop-shadow(0 calc(var(--lw) * .02) calc(var(--lw) * .04) rgba(0, 0, 40, .6)) drop-shadow(0 0 calc(var(--lw) * .05) rgba(255, 255, 255, .35)); }
+  .logo .sub { position: absolute; bottom: 17%; font-size: calc(var(--lw) * .07); letter-spacing: .02em; color: var(--gold-2); font-weight: 600; }
+  /* النصوص */
+  .shade-top { background: linear-gradient(to bottom, rgba(5, 4, 26, .92), rgba(5, 4, 26, .55) 55%, transparent); }
+  .shade-bottom { background: linear-gradient(to top, rgba(5, 4, 26, .96), rgba(5, 4, 26, .6) 55%, transparent); }
+  .vignette { background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(2, 1, 14, .75) 100%); }
+  .grain { opacity: .08; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .txt { position: absolute; z-index: 8; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: .5em; font-weight: 600; color: var(--gold-2); letter-spacing: .02em; padding: .35em 1em; border-radius: 99px;
+    background: rgba(255, 255, 255, .08); border: 1px solid rgba(242, 193, 78, .55); box-shadow: 0 0 1.2em rgba(242, 193, 78, .25), inset 0 1px 0 rgba(255, 255, 255, .25); backdrop-filter: blur(8px); }
+  .eyebrow i { width: .55em; height: .55em; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 0 .25em rgba(61, 220, 151, .25), 0 0 .8em #3ddc97; }
+  .title { font-family: "El Messiri", serif; font-weight: 700; line-height: 1.08; text-shadow: 0 .08em .5em rgba(0, 0, 0, .65); }
+  .gold { background: linear-gradient(100deg, #fff6d0 0%, #ffd36a 25%, #f2b632 45%, #fff1b8 58%, #e2a42c 75%, #fff3c4 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 .18em rgba(255, 200, 80, .55)) drop-shadow(0 .05em .02em rgba(90, 50, 0, .8)); }
+  .white { color: #fff; }
+  .lead { color: #d8d4ff; font-weight: 500; line-height: 1.6; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
+  .lead b { color: var(--gold-2); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .55em; }
+  .chip { display: inline-flex; align-items: center; gap: .45em; padding: .5em 1.05em; border-radius: 99px; font-weight: 600; color: #fff;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06)); border: 1px solid rgba(255, 255, 255, .28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .2), 0 .4em 1.2em rgba(0, 0, 0, .35); backdrop-filter: blur(10px) saturate(1.5); }
+  .chip.goldchip { color: #1a1240; background: linear-gradient(180deg, #ffeaa8, #f2c14e 55%, #d99a1e); border-color: #fff1c0; box-shadow: inset 0 1px 0 #fff8dc, 0 0 1.4em rgba(242, 193, 78, .6), 0 .4em 1.2em rgba(0, 0, 0, .35); }
+  .date { font-family: "El Messiri", serif; font-weight: 700; line-height: 1; }
+  .date small { display: block; font-family: "Readex Pro", sans-serif; font-weight: 600; font-size: .3em; color: #d8d4ff; margin-bottom: .25em; letter-spacing: .02em; }
+  .url { direction: ltr; font-weight: 600; letter-spacing: .02em; color: #fff; opacity: .92; }
+  .url span { color: var(--gold-2); }
+  .steps { display: flex; gap: .6em; justify-content: center; }
+  .step { display: flex; align-items: center; gap: .45em; padding: .5em .9em; border-radius: 1em; font-weight: 600; background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(8px); }
+  .step b { width: 1.6em; height: 1.6em; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #1a1240; font-size: .85em; }
+  .flare { position: absolute; left: var(--cx); top: var(--cy); width: calc(var(--w) * 1.3); height: calc(var(--u) * 1.1); translate: -50% -50%; rotate: -8deg; border-radius: 50%;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(255, 250, 230, .95), rgba(255, 214, 120, .45) 18%, rgba(140, 120, 255, .15) 45%, transparent 70%); mix-blend-mode: screen; filter: blur(calc(var(--u) * .3)); z-index: 4; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="layer nebula"></div>
+  <canvas class="fx" id="stars"></canvas>
+  <div class="layer rays"></div>
+  <div class="layer halo"></div>
+  <div class="layer posters" id="posters"></div>
+  <div class="flare"></div>
+  <canvas class="fx" id="dust" style="z-index:6"></canvas>
+  <div class="logo" id="logo"><span class="glass"></span><img src="../assets/img/wordmark-light.png" alt="Aoibu"></div>
+  <div id="text"></div>
+  <div class="layer vignette" style="z-index:7"></div>
+  <div class="layer grain" style="z-index:9"></div>
+</div>
+<script>
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const layout = q.get("layout") || "post";
+  const SIZES = { post: [1080, 1440], post2: [1080, 1440], banner: [2257, 784], og: [1200, 630] };
+  const [W, H] = SIZES[layout];
+  const R = document.documentElement.style;
+  R.setProperty("--w", W + "px"); R.setProperty("--h", H + "px");
+  const U = Math.min(W, H) / 100; // وحدة = 1% من الضلع الأقصر
+  R.setProperty("--u", U + "px");
+  const V = await (await fetch("../data/vote.json")).json();
+  const posterOf = (n) => "../" + V.movies.find((m) => m.n === n).poster;
+
+  // مولّد أرقام ثابت (نفس الصورة كل مرة)
+  let seed = { post: 7, post2: 21, banner: 13, og: 5 }[layout];
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rr = (a, b) => a + (b - a) * rnd();
+
+  // مكان الشعار + توزيع البوسترات حسب الشكل
+  const L = {
+    post:   { cx: .5, cy: .5, lw: 25, rings: [[.31, .2], [.47, .32], [.62, .44]], pw: [9.5, 19], hero: { n: 29, x: .5, y: .5, pw: 0 } },
+    post2:  { cx: .5, cy: .47, lw: 21, rings: [[.33, .22], [.5, .34], [.66, .46]], pw: [9, 17], hero: { n: 29, x: .25, y: .52, pw: 30 } },
+    banner: { cx: .5, cy: .5, lw: 36, rings: [[.13, .34], [.22, .48], [.33, .62], [.45, .74]], pw: [14, 30], hero: { n: 29, x: .5, y: .5, pw: 0 } },
+    og:     { cx: .5, cy: .5, lw: 34, rings: [[.14, .3], [.24, .45], [.36, .6], [.48, .72]], pw: [13, 26], hero: { n: 29, x: .5, y: .5, pw: 0 } },
+  }[layout];
+  R.setProperty("--cx", L.cx * 100 + "%"); R.setProperty("--cy", L.cy * 100 + "%");
+  R.setProperty("--lw", L.lw * U + "px");
+
+  /* ---------- البوسترات ---------- */
+  const nums = V.movies.map((m) => m.n).filter((n) => !(L.hero.pw && n === L.hero.n));
+  // ترتيب ثابت مخلوط
+  nums.sort((a, b) => ((a * 11) % 29) - ((b * 11) % 29));
+  const per = Math.ceil(nums.length / L.rings.length);
+  const items = [];
+  L.rings.forEach(([rx, ry], ri) => {
+    const chunk = nums.slice(ri * per, (ri + 1) * per);
+    chunk.forEach((n, i) => {
+      const a = (i / chunk.length) * Math.PI * 2 + ri * 0.7 + rr(-0.18, 0.18);
+      const depth = ri / (L.rings.length - 1); // الحلقة البعيدة عن الوسط = أقرب للكاميرا (انفجار للخارج)
+      const z = Math.min(1, Math.max(0, depth * 0.75 + rr(0, 0.35)));
+      items.push({
+        n, z,
+        x: (L.cx + Math.cos(a) * rx * (1 + rr(-0.08, 0.08))) * W,
+        y: (L.cy + Math.sin(a) * ry * (H > W ? W / H : 1) * (H > W ? 1.85 : 1) * (1 + rr(-0.08, 0.08))) * H,
+        a,
+      });
+    });
+  });
+  if (L.hero.pw) items.push({ n: L.hero.n, z: 1.25, x: L.hero.x * W, y: L.hero.y * H, hero: true, a: 0 });
+  items.sort((a, b) => a.z - b.z);
+  document.getElementById("posters").innerHTML = items.map((it) => {
+    const pw = it.hero ? L.hero.pw * U : (L.pw[0] + (L.pw[1] - L.pw[0]) * it.z) * U;
+    const blur = it.hero ? 0 : Math.max(0, (0.35 - it.z) * 0.6 * U * 0.45);
+    const br = it.hero ? 1.05 : 0.72 + it.z * 0.38;
+    const o = it.hero ? 1 : 0.72 + it.z * 0.28;
+    const rz = it.hero ? -6 : rr(-28, 28);
+    const ry = it.hero ? 14 : rr(-35, 35);
+    const rx = it.hero ? 4 : rr(-18, 18);
+    const trail = !it.hero && it.z > 0.55 && rnd() > 0.45; // ذيل حركة للبوسترات القريبة
+    const deg = (Math.atan2(it.y - L.cy * H, it.x - L.cx * W) * 180) / Math.PI + 180;
+    return `<div class="p${it.hero ? " hero" : ""}" style="--pw:${pw.toFixed(1)}px;--x:${it.x.toFixed(1)}px;--y:${it.y.toFixed(1)}px;--rz:${rz.toFixed(1)}deg;--ry:${ry.toFixed(1)}deg;--rx:${rx.toFixed(1)}deg;--s:1;--b:${blur.toFixed(2)}px;--br:${br.toFixed(2)};--o:${o.toFixed(2)};--td:${(deg + 90).toFixed(0)}deg;z-index:${Math.round(it.z * 10)}">
+      ${trail ? `<span class="trail" style="${Math.cos((deg * Math.PI) / 180) > 0 ? "left" : "right"}:40%"></span>` : ""}
+      <div class="f"><img src="${posterOf(it.n)}" alt=""></div>${it.hero ? '<span class="tag">جديد بالمسابقة</span>' : ""}</div>`;
+  }).join("");
+
+  /* ---------- النجوم والغبار الذهبي ---------- */
+  const dpr = window.devicePixelRatio || 1;
+  function canvas(id) { const c = document.getElementById(id); c.width = W * dpr; c.height = H * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr); return x; }
+  const st = canvas("stars");
+  for (let i = 0; i < (W * H) / 900; i++) {
+    const x = rr(0, W), y = rr(0, H), r = rnd() < 0.92 ? rr(0.3, 1.1) : rr(1.2, 2.2);
+    st.fillStyle = `rgba(${rnd() < 0.3 ? "255,230,170" : "210,215,255"},${rr(0.25, 0.9)})`;
+    st.beginPath(); st.arc(x, y, r, 0, 7); st.fill();
+  }
+  const du = canvas("dust");
+  const cx = L.cx * W, cy = L.cy * H;
+  // غبار ذهبي متطاير من الوسط
+  for (let i = 0; i < (W * H) / 2600; i++) {
+    const a = rr(0, Math.PI * 2), d = Math.pow(rnd(), 0.7) * Math.max(W, H) * 0.62;
+    const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * (H > W ? 1.2 : 0.75);
+    const r = rr(0.4, 2.1) * (U / 10);
+    const g = du.createRadialGradient(x, y, 0, x, y, r * 3);
+    g.addColorStop(0, `rgba(255,236,170,${rr(0.5, 1)})`); g.addColorStop(1, "rgba(255,190,70,0)");
+    du.fillStyle = g; du.beginPath(); du.arc(x, y, r * 3, 0, 7); du.fill();
+    if (rnd() < 0.25) { // خط حركة
+      du.strokeStyle = `rgba(255,220,140,${rr(0.15, 0.4)})`; du.lineWidth = r * 0.6; du.beginPath();
+      du.moveTo(x, y); du.lineTo(x - Math.cos(a) * r * rr(8, 22), y - Math.sin(a) * r * rr(8, 22)); du.stroke();
+    }
+  }
+  // بريق (نجمة رباعية)
+  function sparkle(x, y, s, alpha) {
+    du.save(); du.translate(x, y); du.globalAlpha = alpha;
+    const g = du.createRadialGradient(0, 0, 0, 0, 0, s * 0.6); g.addColorStop(0, "rgba(255,255,240,1)"); g.addColorStop(1, "rgba(255,210,120,0)");
+    du.fillStyle = g; du.beginPath(); du.arc(0, 0, s * 0.6, 0, 7); du.fill();
+    du.fillStyle = "rgba(255,248,220,.95)";
+    for (const rot of [0, Math.PI / 2]) { du.rotate(rot); du.beginPath(); du.moveTo(-s, 0); du.quadraticCurveTo(0, s * 0.06, s, 0); du.quadraticCurveTo(0, -s * 0.06, -s, 0); du.fill(); }
+    du.restore();
+  }
+  for (let i = 0; i < 26; i++) {
+    const a = rr(0, Math.PI * 2), d = rr(0.1, 0.55) * Math.max(W, H);
+    sparkle(cx + Math.cos(a) * d, cy + Math.sin(a) * d * (H > W ? 1.1 : 0.6), rr(1.2, 4.2) * U, rr(0.5, 1));
+  }
+  // فقاعات ضوئية (بوكيه)
+  for (let i = 0; i < 18; i++) {
+    const x = rr(0, W), y = rr(0, H), r = rr(2, 7) * U;
+    const g = du.createRadialGradient(x, y, r * 0.5, x, y, r);
+    const c = rnd() < 0.5 ? "255,210,120" : "140,130,255";
+    g.addColorStop(0, `rgba(${c},0.06)`); g.addColorStop(0.85, `rgba(${c},0.12)`); g.addColorStop(1, `rgba(${c},0)`);
+    du.fillStyle = g; du.beginPath(); du.arc(x, y, r, 0, 7); du.fill();
+  }
+
+  /* ---------- النصوص ---------- */
+  const T = document.getElementById("text");
+  const url = `<div class="url">aoibu.github.io/Aoibu/<span>Vote.html</span></div>`;
+  if (layout === "post" || layout === "post2") {
+    T.innerHTML = `
+      <div class="layer shade-top" style="z-index:7;height:31%"></div>
+      <div class="layer shade-bottom" style="z-index:7;top:auto;height:33%"></div>
+      <div class="txt" style="top:${4.2 * U}px;left:0;right:0;font-size:${3 * U}px;gap:${1.6 * U}px">
+        <div class="eyebrow" style="font-size:${2.5 * U}px"><i></i>فريق اويبو يقدّم · التصويت مفتوح</div>
+        <div class="title" style="font-size:${11.6 * U}px"><span class="gold">مسابقة أفضل فيلم</span><br><span class="white" style="font-size:.72em">للمحقق كونان ${V.edition}</span></div>
+      </div>
+      <div class="txt" style="bottom:${4 * U}px;left:${4 * U}px;right:${4 * U}px;font-size:${3 * U}px;gap:${2.1 * U}px">
+        ${layout === "post"
+          ? `<div class="lead" style="font-size:${3.4 * U}px">من <b>«ناطحة السحاب»</b> حتى <b>«ملاك الطريق السريع الساقط»</b><br>صوّت لفيلمك المفضل وخلّه يفوز 🏆</div>
+             <div class="chips" style="font-size:${3 * U}px"><span class="chip">🗳️ صوت واحد لكل شخص</span><span class="chip">🎬 29 فيلماً</span><span class="chip goldchip">✨ النتائج ${shortDate(V.endAt)}</span></div>`
+          : `<div class="lead" style="font-size:${3.5 * U}px">فيلم <b>«ملاك الطريق السريع الساقط»</b> انضم للمسابقة!<br>هل يقدر يتصدّر أمام أساطير الأفلام الـ 28؟</div>
+             <div class="steps" style="font-size:${2.7 * U}px"><span class="step"><b>1</b>اختر فيلمك</span><span class="step"><b>2</b>سجّل بحساب Google</span><span class="step"><b>3</b>اسحب للتأكيد</span></div>
+             <div class="chips" style="font-size:${3 * U}px"><span class="chip goldchip">✨ النتائج ${shortDate(V.endAt)} · 8 مساءً</span></div>`}
+        <div style="font-size:${3.1 * U}px">${url}</div>
+      </div>`;
+  } else {
+    const side = (W * 0.27).toFixed(0);
+    const big = layout === "banner" ? 1 : 0.92;
+    T.innerHTML = `
+      <div class="layer" style="z-index:7;background:linear-gradient(to left, rgba(5,4,26,.9), rgba(5,4,26,.45) 26%, transparent 38%, transparent 62%, rgba(5,4,26,.45) 74%, rgba(5,4,26,.9))"></div>
+      <div class="txt" style="right:${3.2 * U}px;top:0;bottom:0;width:${side}px;justify-content:center;gap:${2.6 * U}px;font-size:${3 * U}px">
+        <div class="eyebrow" style="font-size:${3.4 * U * big}px"><i></i>التصويت مفتوح الآن</div>
+        <div class="title" style="font-size:${13.4 * U * big}px"><span class="gold">مسابقة<br>أفضل فيلم</span></div>
+        <div class="title white" style="font-size:${7.4 * U * big}px">للمحقق كونان</div>
+      </div>
+      <div class="txt" style="left:${3.2 * U}px;top:0;bottom:0;width:${side}px;justify-content:center;gap:${3 * U}px;font-size:${3 * U}px">
+        <div class="lead" style="font-size:${4.8 * U * big}px">صوّت لفيلمك المفضل<br>من بين <b>29 فيلماً</b> 🏆</div>
+        <div class="date gold" style="font-size:${15 * U * big}px"><small>النتائج</small>${shortDate(V.endAt)}</div>
+        <div class="chips" style="font-size:${3.5 * U * big}px"><span class="chip">🗳️ صوت واحد لكل شخص</span></div>
+      </div>`;
+  }
+  function shortDate(iso) { const d = new Date(iso); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; }
+
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => (im.onload = im.onerror = r)))));
+  document.body.dataset.ready = "1";
+})();
+</script>
+</body>
+</html>

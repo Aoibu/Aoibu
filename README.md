@@ -149,7 +149,7 @@ watch.html            صفحة المشاهدة لكل الحلقات والأف
 read.html             قارئ المانجا                        ← read.html?id=1152
 admin.html            لوحة النشر (نشر/تعديل/حذف + البانر + الفحص)
 404.html              صفحة الخطأ + تحويل الروابط القديمة تلقائياً
-congrats.html (تعليقاتكم للفريق), Vote.html, download.html, privacy-policy.html
+congrats.html (تعليقاتكم للفريق), Vote.html (مسابقة التصويت — التجهيز في server/vote/README.md), download.html, privacy-policy.html
 data/                 ← هنا كل البيانات (هذا فقط ما تعدّله عادةً)
 assets/css/main.css   التصميم (الألوان في أول الملف)
 assets/js/            أكواد الموقع

@@ -279,6 +279,7 @@
     { key: "episodes", href: "./?tab=episodes#library", label: "الحلقات", icon: "tv" },
     { key: "movies", href: "./?tab=movies#library", label: "الأفلام", icon: "film" },
     { key: "manga", href: "./?tab=manga#library", label: "المانجا", icon: "book" },
+    { key: "vote", href: "Vote.html", label: "التصويت 🏆", icon: "star", dot: true },
   ];
   function renderChrome(site) {
     let page = document.body.dataset.page || "";
@@ -332,7 +333,7 @@
       footer.innerHTML = `<div class="container">
         <div class="footer-about"><img class="logo-light-f" src="assets/img/wordmark-light.png" alt="Aoibu" width="76" height="34"><p>${esc(site.description || "فريق اويبو للترجمة — المحقق كونان مترجم للعربية.")}</p><div class="footer-social">${social}</div></div>
         <div><h4>المكتبة</h4><ul><li><a href="./?tab=episodes#library">كل الحلقات</a></li><li><a href="./?tab=movies#library">الأفلام</a></li><li><a href="./?tab=manga#library">فصول المانجا</a></li></ul></div>
-        <div><h4>المجتمع</h4><ul><li><a href="congrats.html">تعليقاتكم للفريق 💬</a></li><li><a href="Vote.html">نتائج تصويت الأفلام</a></li><li><a href="download.html">تطبيق أندرويد</a></li></ul></div>
+        <div><h4>المجتمع</h4><ul><li><a href="congrats.html">تعليقاتكم للفريق 💬</a></li><li><a href="Vote.html">مسابقة تصويت الأفلام 🏆</a></li><li><a href="download.html">تطبيق أندرويد</a></li></ul></div>
         <div><h4>تابعنا</h4><ul>${(site.social || []).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a></li>`).join("")}<li><a href="rss.xml">خلاصة RSS</a></li><li><a href="privacy-policy.html">سياسة الخصوصية</a></li></ul></div>
       </div>
       <div class="footer-bottom"><div class="container"><span>© ${new Date().getFullYear()} Aoibu Team — جميع الحقوق محفوظة</span><span>صُنع بحب لمحبي المحقق كونان 💙</span></div></div>`;

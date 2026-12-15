@@ -29,5 +29,5 @@ Aoibu.glass((LG) => {
 });
 ```
 
-المتاح: `button`, `tabs`, `group`, `action`, `badge`, `toggle`, `checkbox`, `select`, `input`, `toast`, `confirm`.
+المتاح: `button`, `tabs`, `group`, `action`, `badge`, `toggle`, `checkbox`, `select`, `input`, `card` (محتوى الصفحة على بطاقة زجاج), `counter` (أرقام تدور), `slide` (اسحب للتأكيد), `toast`, `confirm`.
 أي كلاس Tailwind تمرره من الصفحات لازم يكون مكتوباً في `@source inline(...)` داخل `src/styles.css` ثم تعيد البناء.

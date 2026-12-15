@@ -5,12 +5,12 @@
 // so the plain-JS pages (assets/js/*.js) can use them.
 import './styles.css'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { Field } from '@ui-sdk/react/field'
 
-import { GlassActionButton, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassTabs } from './components/liquid-glass'
+import { GlassActionButton, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassCard, GlassCounter, GlassSlideToConfirm, GlassTabs } from './components/liquid-glass'
 import { Checkbox } from './components/liquid-glass/controls/Checkbox'
 import { Switch } from './components/liquid-glass/controls/Switch'
 import { createConfirm, GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from './components/liquid-glass/glass-dialog'
@@ -325,6 +325,86 @@ function InputIsland({ p }: { p: InputProps }) {
 }
 const input = (host: Element, p: InputProps) => mount<InputProps>(host, (q) => <InputIsland p={q} />, p)
 
+/* ------------------------------------------------------------------ card (the page's own content on glass) */
+/** The page's own elements, moved into a React tree once and left alone (their listeners and any
+ *  glass islands inside them keep working). */
+function Slot({ nodes }: { nodes: Node[] }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el) for (const n of nodes) if (n.parentNode !== el) el.appendChild(n)
+  }, [nodes])
+  return <span ref={ref} className="contents" />
+}
+type CardProps = { className?: string; material?: 'clear' | 'tinted'; tint?: number; blur?: number; live?: boolean }
+function card(host: Element, p: CardProps) {
+  const nodes = Array.from(host.childNodes) // what the page drew inside the host becomes the card's content
+  return mount<CardProps>(
+    host,
+    (q) => (
+      <GlassCard material={q.material} tint={q.tint} blur={q.blur} live={q.live} className={q.className}>
+        <Slot nodes={nodes} />
+      </GlassCard>
+    ),
+    p,
+  )
+}
+
+/* ------------------------------------------------------------------ counter (rolling digits) */
+type CounterProps = { value: number; follow?: boolean; minDigits?: number; className?: string }
+const counter = (host: Element, p: CounterProps) =>
+  mount<CounterProps>(
+    host,
+    (q) => (
+      // Digits always read left-to-right, also inside Arabic text.
+      <span dir="ltr" className="lg-counter">
+        <GlassCounter value={q.value} follow={q.follow} locales="en-US" format={q.minDigits ? { minimumIntegerDigits: q.minDigits, useGrouping: false } : undefined} className={q.className} />
+      </span>
+    ),
+    p,
+  )
+
+/* ------------------------------------------------------------------ slide to confirm */
+type SlideProps = {
+  label: string
+  pendingLabel?: string
+  successLabel?: string
+  errorLabel?: string
+  onConfirm: () => unknown
+  onError?: (e: unknown) => void
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  fillClassName?: string
+  resetAfter?: number
+  hint?: boolean
+  disabled?: boolean
+  className?: string
+}
+const slide = (host: Element, p: SlideProps) =>
+  mount<SlideProps>(
+    host,
+    (q) => (
+      // The track is built left-to-right (the thumb starts on the left), so it gets a left-to-right frame.
+      <div dir="ltr" className="contents">
+        <GlassSlideToConfirm
+          size={q.size}
+          fillClassName={q.fillClassName}
+          pendingLabel={q.pendingLabel}
+          successLabel={q.successLabel}
+          errorLabel={q.errorLabel}
+          resetAfter={q.resetAfter}
+          hint={q.hint}
+          disabled={q.disabled}
+          className={q.className}
+          onConfirm={q.onConfirm}
+          onConfirmError={q.onError}
+        >
+          {q.label}
+        </GlassSlideToConfirm>
+      </div>
+    ),
+    p,
+  )
+
 /* ------------------------------------------------------------------ toaster + confirm (one each, on the page) */
 type ConfirmText = { title: string; description?: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean }
 const ask = createConfirm()
@@ -375,7 +455,7 @@ function notify(message: string, opts?: Record<string, unknown>) {
 ;(notify as unknown as Record<string, unknown>).dismiss = (id?: string) => toast.dismiss(id as never)
 
 /* ------------------------------------------------------------------ public API */
-const LG = { version: '1', button, tabs, group, action, badge, toggle, checkbox, select, input, toast: notify, confirm, unmount: (host: Element) => roots.get(host)?.unmount() }
+const LG = { version: '2', button, tabs, group, action, badge, toggle, checkbox, select, input, card, counter, slide, toast: notify, confirm, unmount: (host: Element) => roots.get(host)?.unmount() }
 declare global {
   interface Window {
     LG: typeof LG

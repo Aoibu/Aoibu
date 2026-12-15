@@ -2,9 +2,6 @@ name: جلب بوسترات الأفلام
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/conan-site-redesign-ohbba9]
-    paths: [scripts/fetch_posters.py, .github/workflows/fetch-posters.yml]
 
 permissions:
   contents: write
