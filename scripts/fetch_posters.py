@@ -91,6 +91,20 @@ def main():
         except Exception as e:
             missing.append(n)
             print(f"✗ M{n}: {e}")
+    # نسخ عالية الدقة من بوسترات الموقع نفسه (data/movies.json) إن وُجدت
+    for it in json.load(open("data/movies.json")):
+        u = it.get("poster") or ""
+        if not u.startswith("http"):
+            continue
+        try:
+            time.sleep(1)
+            im = Image.open(io.BytesIO(get(u))).convert("RGB")
+            if im.width > 900:
+                im = im.resize((900, round(im.height * 900 / im.width)), Image.LANCZOS)
+            im.save(os.path.join(OUT, f"{it['id']}-hd.webp"), "WEBP", quality=86, method=6)
+            print(f"✓ {it['id']}-hd: {im.width}x{im.height}")
+        except Exception as e:
+            print(f"✗ {it['id']}-hd: {e}")
     json.dump(sources, open(srcfile, "w"), ensure_ascii=False, indent=1)
     print("missing:", missing or "none")
 
