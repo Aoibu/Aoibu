@@ -1,6 +1,8 @@
 package net.aoibu.core.game;
 
 import net.aoibu.core.AoibuCore;
+import net.aoibu.core.game.map.MapKit;
+import net.aoibu.core.game.map.Theme;
 import net.aoibu.core.util.Build;
 import net.aoibu.core.util.ItemBuilder;
 import net.aoibu.core.util.Msg;
@@ -28,28 +30,54 @@ public class DuelsGame extends Game {
 
     @Override
     protected void build() {
-        int r = 16;
-        for (int x = -r; x <= r; x++) {
-            for (int z = -r; z <= r; z++) {
-                boolean edge = Math.abs(x) >= r - 1 || Math.abs(z) >= r - 1;
-                boolean checker = ((x + z) & 1) == 0;
-                Build.set(world, x, Y, z, edge ? Material.POLISHED_BLACKSTONE_BRICKS : checker ? Material.SMOOTH_STONE : Material.POLISHED_ANDESITE);
-                Build.set(world, x, Y - 1, z, Material.STONE);
+        Theme t = theme;
+        double r = 16.5;
+        // arena floor
+        for (int x = -24; x <= 24; x++)
+            for (int z = -24; z <= 24; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d > 24.5) continue;
+                Build.set(world, x, Y - 1, z, t.stone);
+                if (d <= r) {
+                    Material m = d > r - 1 ? t.trim : ((int) d) % 4 == 3 ? t.floor2 : t.floor;
+                    Build.set(world, x, Y, z, m);
+                } else {
+                    // stands: steps going up and out
+                    int step = Math.min(4, (int) ((d - r) / 1.6));
+                    for (int y = Y; y <= Y + step; y++) Build.set(world, x, y, z, y == Y + step ? t.floor2 : t.stone);
+                    if (d > 23.3) MapKit.column(world, x, Y + step + 1, z, 1, t.trim);
+                }
             }
+        // columns with lights around the stands
+        for (int i = 0; i < 16; i++) {
+            double a = Math.PI * 2 * i / 16;
+            int x = (int) Math.round(Math.cos(a) * 23.5), z = (int) Math.round(Math.sin(a) * 23.5);
+            MapKit.pillar(world, x, Y + 5, z, 6, t);
+            MapKit.set(world, x, Y + 11, z, t.light);
         }
-        Build.walls(world, -r, Y + 1, -r, r, Y + 1, r, Material.POLISHED_BLACKSTONE_BRICK_WALL);
-        Build.walls(world, -r, Y + 2, -r, r, Y + 8, r, Material.BARRIER);
-        for (int i = -12; i <= 12; i += 6) {
-            Build.set(world, i, Y, -r + 2, Material.SEA_LANTERN);
-            Build.set(world, i, Y, r - 2, Material.SEA_LANTERN);
-        }
+        // team circles and a centre emblem
+        Build.disc(world, 0, Y, -11, 2.5, Material.RED_TERRACOTTA);
         Build.disc(world, 0, Y, -11, 1.5, Material.RED_CONCRETE);
+        Build.disc(world, 0, Y, 12, 2.5, Material.BLUE_TERRACOTTA);
         Build.disc(world, 0, Y, 12, 1.5, Material.BLUE_CONCRETE);
+        Build.disc(world, 0, Y, 0, 3.5, t.trim);
+        Build.disc(world, 0, Y, 0, 2.5, t.floor2);
+        Build.set(world, 0, Y, 0, Material.SEA_LANTERN);
+        for (int[] c : new int[][]{{10, 0}, {-10, 0}, {7, 7}, {-7, 7}, {7, -7}, {-7, -7}})
+            Build.set(world, c[0], Y, c[1], Material.SEA_LANTERN);
+        // invisible wall so nobody leaves the ring
+        for (int x = -18; x <= 18; x++)
+            for (int z = -18; z <= 18; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d > r && d <= r + 1.2)
+                    for (int y = Y + 1; y <= Y + 12; y++)
+                        if (MapKit.air(world, x, y, z)) Build.set(world, x, y, z, Material.BARRIER);
+            }
     }
 
     @Override
     protected int mapRadiusChunks() {
-        return 1;
+        return 2;
     }
 
     @Override

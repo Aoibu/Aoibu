@@ -2,6 +2,8 @@ package net.aoibu.core.modes;
 
 import net.aoibu.core.AoibuCore;
 import net.aoibu.core.data.PlayerData;
+import net.aoibu.core.game.map.MapKit;
+import net.aoibu.core.game.map.Theme;
 import net.aoibu.core.util.Build;
 import net.aoibu.core.util.ItemBuilder;
 import net.aoibu.core.util.Menu;
@@ -51,8 +53,9 @@ public class SkyPvP {
         world = WorldUtil.voidWorld(WORLD, false);
         for (int cx = -4; cx <= 3; cx++)
             for (int cz = -4; cz <= 3; cz++) world.getChunkAt(cx, cz).setForceLoaded(true);
-        File marker = new File(world.getWorldFolder(), "aoibu_built");
+        File marker = new File(world.getWorldFolder(), "aoibu_built_v2");
         if (!marker.exists()) {
+            if (new File(world.getWorldFolder(), "aoibu_built").exists()) MapKit.clear(world, -64, 30, -64, 63, 140, 63);
             build();
             try {
                 marker.createNewFile();
@@ -67,20 +70,42 @@ public class SkyPvP {
 
     private void build() {
         Random r = new Random(42);
-        Build.island(world, 0, SPAWN_Y, 0, 9, r, Material.STONE_BRICKS, Material.STONE, Material.STONE);
-        Build.disc(world, 0, SPAWN_Y, 0, 4.5, Material.PURPUR_BLOCK);
+        // spawn: a sky garden with a roofed temple (safe zone)
+        Theme home = Theme.SAKURA;
+        MapKit.island(world, 0, SPAWN_Y, 0, 12, home, r, 1.1);
+        MapKit.plaza(world, 0, SPAWN_Y, 0, 9.5, home);
+        MapKit.temple(world, 0, SPAWN_Y + 1, 0, 6, 6, 8, home, true);
         Build.set(world, 0, SPAWN_Y, 0, Material.SEA_LANTERN);
-        for (int i = 0; i < 14; i++) {
-            double a = r.nextDouble() * Math.PI * 2;
-            double dist = 18 + r.nextDouble() * 30;
-            int x = (int) (Math.cos(a) * dist), z = (int) (Math.sin(a) * dist);
-            int y = 70 + r.nextInt(18);
-            int rad = 4 + r.nextInt(4);
-            Build.island(world, x, y, z, rad, r);
-            if (r.nextBoolean()) Build.tree(world, x + 1, y + 1, z + 1);
+        for (int i = 0; i < 4; i++) {
+            double a = Math.toRadians(45 + 90 * i);
+            MapKit.lamp(world, (int) Math.round(Math.cos(a) * 9), SPAWN_Y + 1, (int) Math.round(Math.sin(a) * 9), home, 3);
         }
-        // a big lower arena island
-        Build.island(world, 0, 62, 0, 14, r);
+        MapKit.scatter(world, 0, SPAWN_Y, 0, 12, home, r, 0.4);
+        // islands of every style around and below
+        for (int i = 0; i < 16; i++) {
+            Theme t = Theme.ALL.get(i % Theme.ALL.size());
+            double a = Math.PI * 2 * i / 16 + r.nextDouble() * 0.3;
+            double dist = 25 + r.nextDouble() * 26;
+            int x = (int) (Math.cos(a) * dist), z = (int) (Math.sin(a) * dist);
+            int y = 68 + r.nextInt(18);
+            double rad = 4 + r.nextInt(4);
+            MapKit.island(world, x, y, z, rad, t, r);
+            MapKit.tree(world, x + 1, y + 1, z + 1, t, r);
+            if (r.nextBoolean()) MapKit.ruin(world, x - 2, y + 1, z - 1, t, r);
+            else MapKit.lamp(world, x - 2, y + 1, z - 1, t, 3);
+            MapKit.scatter(world, x, y, z, rad, t, r, 0.35);
+        }
+        // a big arena island at the bottom
+        Theme low = Theme.MEADOW;
+        MapKit.island(world, 0, 62, 0, 17, low, r, 0.8);
+        MapKit.plaza(world, 0, 62, 0, 9.5, low);
+        MapKit.temple(world, 0, 63, 0, 8, 5, 12, low, false);
+        for (int i = 0; i < 6; i++) {
+            double a = Math.PI * 2 * i / 6 + 0.3;
+            MapKit.tree(world, (int) Math.round(Math.cos(a) * 13), 63, (int) Math.round(Math.sin(a) * 13), low, r);
+        }
+        MapKit.scatter(world, 0, 62, 0, 17, low, r, 0.3);
+        MapKit.debris(world, 0, 80, 0, 40, Theme.END, r, 6);
     }
 
     public Location spawn() {

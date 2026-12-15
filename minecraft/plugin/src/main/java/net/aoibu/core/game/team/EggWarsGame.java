@@ -1,6 +1,8 @@
 package net.aoibu.core.game.team;
 
 import net.aoibu.core.AoibuCore;
+import net.aoibu.core.game.map.MapKit;
+import net.aoibu.core.game.map.Theme;
 import net.aoibu.core.game.GameState;
 import net.aoibu.core.game.GameType;
 import net.aoibu.core.util.Build;
@@ -51,26 +53,46 @@ public class EggWarsGame extends TeamGame {
         int ox = out.getModX(), oz = out.getModZ(), rx = right.getModX(), rz = right.getModZ();
         int ex = cx + ox * 5, ez = cz + oz * 5;
         Build.set(world, ex, Y + 1, ez, Material.OBSIDIAN);
+        for (int sx : new int[]{-1, 1})
+            for (int sz : new int[]{-1, 1}) MapKit.pillar(world, ex + sx, Y + 1, ez + sz, 4, theme);
+        for (int sx = -1; sx <= 1; sx++)
+            for (int sz = -1; sz <= 1; sz++) MapKit.set(world, ex + sx, Y + 5, ez + sz, MapKit.concrete(t.wool));
+        MapKit.set(world, ex, Y + 6, ez, theme.light);
         Build.set(world, ex, Y + 2, ez, Material.DRAGON_EGG);
         t.core.add(world.getBlockAt(ex, Y + 2, ez));
         generator(cx + rx * 5, cz + rz * 5, Material.IRON_BLOCK, Material.IRON_INGOT, "&fIron", 1, 48, true, 0, 40, 24, 12);
         generator(cx + rx * 5 + ox * 2, cz + rz * 5 + oz * 2, Material.GOLD_BLOCK, Material.GOLD_INGOT, "&6Gold", 0, 16, true, 0, 160, 100, 60);
+        MapKit.stall(world, cx + rx * 5 + ox, Y + 1, cz + rz * 5 + oz, 5, theme, t.wool, Material.WHITE_WOOL);
+        MapKit.stall(world, cx - rx * 5, Y + 1, cz - rz * 5, 4, theme, Material.LIME_WOOL, Material.WHITE_WOOL);
         shopNpc(cx - rx * 5, cz - rz * 5, "&a&lShop", "shop", t.spawn);
     }
 
     @Override
     protected void buildMiddle() {
+        Theme t = theme;
         int[][] diag = {{24, 24}, {-24, 24}, {24, -24}, {-24, -24}};
         for (int[] d : diag) {
-            Build.island(world, d[0], Y, d[1], 3, random);
+            MapKit.island(world, d[0], Y, d[1], 5.5, t, random);
+            MapKit.pad(world, d[0], Y, d[1], 2, t);
             generator(d[0], d[1], Material.GOLD_BLOCK, Material.GOLD_INGOT, "&6Gold", 1, 16, true, 0, 160, 100, 60);
+            MapKit.ruin(world, d[0] + 3, Y + 1, d[1] - 2, t, random);
+            MapKit.ruin(world, d[0] - 2, Y + 1, d[1] + 3, t, random);
+            MapKit.crystal(world, d[0], Y + 8, d[1], Material.YELLOW_STAINED_GLASS, Material.GOLD_BLOCK);
+            MapKit.scatter(world, d[0], Y, d[1], 5.5, t, random, 0.3);
         }
-        Build.island(world, 0, Y, 0, 9, random);
-        Build.disc(world, 0, Y, 0, 4.5, Material.QUARTZ_BLOCK);
+        MapKit.island(world, 0, Y, 0, 14, t, random);
+        MapKit.plaza(world, 0, Y, 0, 7.5, t);
         generator(2, 0, Material.DIAMOND_BLOCK, Material.DIAMOND, "&b&lDiamond", 1, 6, true, 0, 600, 400, 240);
         generator(-2, 0, Material.DIAMOND_BLOCK, Material.DIAMOND, "&b&lDiamond", 1, 6, true, 0, 600, 400, 240);
-        Build.tree(world, 5, Y + 1, -5);
-        Build.tree(world, -5, Y + 1, 5);
+        MapKit.temple(world, 0, Y + 1, 0, 6, 6, 8, t, false);
+        MapKit.crystal(world, 0, Y + 12, 0, Material.LIGHT_BLUE_STAINED_GLASS, Material.DIAMOND_BLOCK);
+        for (int i = 0; i < 4; i++) {
+            double a = Math.toRadians(90 * i);
+            MapKit.tree(world, (int) Math.round(Math.cos(a) * 11), Y + 1, (int) Math.round(Math.sin(a) * 11), t, random);
+            double b = Math.toRadians(90 * i + 45);
+            MapKit.lamp(world, (int) Math.round(Math.cos(b) * 9), Y + 1, (int) Math.round(Math.sin(b) * 9), t, 3);
+        }
+        MapKit.scatter(world, 0, Y, 0, 14, t, random, 0.3);
     }
 
     @Override

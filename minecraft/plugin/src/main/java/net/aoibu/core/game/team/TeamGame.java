@@ -4,6 +4,7 @@ import net.aoibu.core.AoibuCore;
 import net.aoibu.core.game.Game;
 import net.aoibu.core.game.GameState;
 import net.aoibu.core.game.GameType;
+import net.aoibu.core.game.map.MapKit;
 import net.aoibu.core.util.Build;
 import net.aoibu.core.util.ItemBuilder;
 import net.aoibu.core.util.Menu;
@@ -96,17 +97,32 @@ public abstract class TeamGame extends Game {
             BlockFace out = outs[i];
             BlockFace right = outs[(i + 1) % 4];
             int cx = out.getModX() * D, cz = out.getModZ() * D;
-            Build.island(world, cx, Y, cz, 8, random);
-            for (int dx = -1; dx <= 1; dx++)
-                for (int dz = -1; dz <= 1; dz++) Build.set(world, cx + dx, Y, cz + dz, t.wool);
+            int ox = out.getModX(), oz = out.getModZ(), rx = right.getModX(), rz = right.getModZ();
+            MapKit.island(world, cx, Y, cz, 10.5, theme, random);
+            Material con = MapKit.concrete(t.wool), ter = MapKit.terracotta(t.wool);
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++)
+                    MapKit.set(world, cx + dx, Y, cz + dz, Math.abs(dx) == 2 || Math.abs(dz) == 2 ? ter : con);
+            MapKit.set(world, cx, Y, cz, MapKit.glazed(t.wool));
+            // a path of team colour towards the middle
+            for (int k = 3; k <= 9; k++)
+                for (int s = -1; s <= 1; s++)
+                    if (!MapKit.air(world, cx - ox * k + rx * s, Y, cz - oz * k + rz * s))
+                        MapKit.set(world, cx - ox * k + rx * s, Y, cz - oz * k + rz * s, s == 0 ? con : theme.floor);
+            MapKit.lamp(world, cx - ox * 6 + rx * 2, Y + 1, cz - oz * 6 + rz * 2, theme, 3);
+            MapKit.lamp(world, cx - ox * 6 - rx * 2, Y + 1, cz - oz * 6 - rz * 2, theme, 3);
+            MapKit.flag(world, cx + ox * 6 + rx * 4, Y + 1, cz + oz * 6 + rz * 4, rx, rz, theme, t.wool);
+            MapKit.tree(world, cx + ox * 6 - rx * 4, Y + 1, cz + oz * 6 - rz * 4, theme, random);
             Location spawn = new Location(world, cx + 0.5, Y + 1, cz + 0.5);
             spawn.setDirection(new Location(world, 0.5, Y + 1, 0.5).toVector().subtract(spawn.toVector()));
             t.spawn = spawn;
             buildTeamIsland(t, cx, cz, out, right);
+            MapKit.scatter(world, cx, Y, cz, 10.5, theme, random, 0.22);
         }
         buildMiddle();
+        MapKit.debris(world, 0, Y - 6, 0, 34, theme, random, 12);
         // waiting room high above the middle
-        Build.disc(world, 0, 120, 0, 6.5, Material.WHITE_STAINED_GLASS);
+        MapKit.plaza(world, 0, 120, 0, 6.5, theme);
         for (int a = 0; a < 360; a += 3) {
             double r = Math.toRadians(a);
             int x = (int) Math.round(Math.cos(r) * 7), z = (int) Math.round(Math.sin(r) * 7);

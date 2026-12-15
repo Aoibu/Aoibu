@@ -52,6 +52,8 @@ public abstract class Game {
     protected final Set<Long> placed = new HashSet<>();
     protected final Map<UUID, Integer> kills = new HashMap<>();
     protected final Random random = new Random();
+    /** The look of this game's map, picked at random. */
+    protected net.aoibu.core.game.map.Theme theme = net.aoibu.core.game.map.Theme.random(random);
     protected int countdown = -1;
     protected int elapsed = 0;
     protected int endTimer = 0;
@@ -217,7 +219,7 @@ public abstract class Game {
         p.teleport(waitingSpawnFor(p));
         p.getInventory().setItem(8, leaveItem());
         broadcast("&f" + p.getName() + " &ejoined &7(&b" + players.size() + "&7/&b" + maxPlayers() + "&7)");
-        Msg.title(p, type.color + "&l" + type.display, "&7Waiting for players...");
+        Msg.title(p, type.color + "&l" + type.display, "&7Map: &f" + theme.name + " &8| &7Waiting for players...");
         if (state == GameState.WAITING && players.size() >= minPlayers()) {
             state = GameState.STARTING;
             countdown = startDelay();
@@ -445,6 +447,7 @@ public abstract class Game {
     public List<String> sidebar(Player p) {
         List<String> l = new ArrayList<>();
         l.add("&7" + type.display + " #" + id);
+        l.add("&fMap: &a" + theme.name);
         l.add(" ");
         if (state == GameState.WAITING || state == GameState.STARTING) {
             l.add("&fPlayers: &a" + players.size() + "&7/" + maxPlayers());

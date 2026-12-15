@@ -1,6 +1,8 @@
 package net.aoibu.core.game;
 
 import net.aoibu.core.AoibuCore;
+import net.aoibu.core.game.map.MapKit;
+import net.aoibu.core.game.map.Theme;
 import net.aoibu.core.util.Build;
 import net.aoibu.core.util.Msg;
 import org.bukkit.GameMode;
@@ -34,32 +36,54 @@ public class SkyWarsGame extends Game {
 
     @Override
     protected void build() {
-        // centre island with the best loot
-        Build.island(world, 0, Y, 0, 8, random);
-        Build.disc(world, 0, Y, 0, 3.5, Material.STONE_BRICKS);
-        Build.set(world, 0, Y, 0, Material.CHISELED_STONE_BRICKS);
-        int[][] centre = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}};
+        Theme t = theme;
+        // centre: a big island with a temple and the best loot
+        MapKit.island(world, 0, Y, 0, 12, t, random);
+        MapKit.plaza(world, 0, Y, 0, 7.5, t);
+        MapKit.temple(world, 0, Y, 0, 6, 6, 8, t, true);
+        MapKit.pad(world, 0, Y + 1, 0, 1, t);
+        int[][] centre = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}};
         for (int[] c : centre) chest(c[0], Y + 1, c[1], 2);
-        Build.tree(world, 5, Y + 1, 5);
-        Build.tree(world, -5, Y + 1, -5);
-        // 4 middle islands
+        MapKit.set(world, 0, Y + 2, 0, t.light);
+        for (int i = 0; i < 4; i++) {
+            double a = Math.toRadians(45 + 90 * i);
+            MapKit.tree(world, (int) Math.round(Math.cos(a) * 10), Y + 1, (int) Math.round(Math.sin(a) * 10), t, random);
+        }
+        MapKit.scatter(world, 0, Y, 0, 12, t, random, 0.35);
+        MapKit.crystal(world, 0, Y + 16, 0, Material.LIGHT_BLUE_STAINED_GLASS, Material.SEA_LANTERN);
+        // 4 middle islands with ruins
         for (int i = 0; i < 4; i++) {
             double a = Math.toRadians(22.5 + 90 * i);
-            int x = (int) Math.round(Math.cos(a) * 20), z = (int) Math.round(Math.sin(a) * 20);
-            Build.island(world, x, Y - 2, z, 3, random);
-            chest(x, Y - 1, z, 1);
+            int x = (int) Math.round(Math.cos(a) * 21), z = (int) Math.round(Math.sin(a) * 21);
+            MapKit.island(world, x, Y - 1, z, 5, t, random);
+            MapKit.pad(world, x, Y - 1, z, 1, t);
+            chest(x, Y, z, 1);
+            MapKit.ruin(world, x + 3, Y, z - 1, t, random);
+            MapKit.ruin(world, x - 2, Y, z + 3, t, random);
+            MapKit.lamp(world, x - 3, Y, z - 2, t, 3);
+            MapKit.scatter(world, x, Y - 1, z, 5, t, random, 0.4);
         }
-        // 8 spawn islands with cages
+        // 8 spawn islands, each with a little camp
         for (int i = 0; i < 8; i++) {
             double a = Math.toRadians(45 * i);
-            int x = (int) Math.round(Math.cos(a) * 35), z = (int) Math.round(Math.sin(a) * 35);
-            Build.island(world, x, Y, z, 4, random);
-            chest(x + 2, Y + 1, z - 2, 0);
-            chest(x - 2, Y + 1, z + 2, 0);
-            Build.set(world, x + 2, Y + 1, z + 2, Material.CRAFTING_TABLE);
+            double ca = Math.cos(a), sa = Math.sin(a);
+            int x = (int) Math.round(ca * 36), z = (int) Math.round(sa * 36);
+            MapKit.island(world, x, Y, z, 6.5, t, random);
+            MapKit.pad(world, x, Y, z, 1, t);
+            // things go to the sides of the spawn, on the outer half
+            int ox = (int) Math.round(ca * 3), oz = (int) Math.round(sa * 3);
+            int sx = (int) Math.round(-sa * 3), sz = (int) Math.round(ca * 3);
+            chest(x + sx, Y + 1, z + sz, 0);
+            chest(x - sx, Y + 1, z - sz, 0);
+            MapKit.set(world, x + sx + ox, Y + 1, z + sz + oz, Material.CRAFTING_TABLE);
+            MapKit.lamp(world, x - sx + ox, Y + 1, z - sz + oz, t, 3);
+            MapKit.tree(world, x + (int) Math.round(ca * 4), Y + 1, z + (int) Math.round(sa * 4), t, random);
+            MapKit.scatter(world, x, Y, z, 6, t, random, 0.3);
             spawns.add(new int[]{x, Y + 1, z});
             Build.cage(world, x, Y + 1, z, CAGE_GLASS[i]);
         }
+        // floating rocks for depth
+        MapKit.debris(world, 0, Y - 6, 0, 30, t, random, 10);
     }
 
     private void chest(int x, int y, int z, int tier) {

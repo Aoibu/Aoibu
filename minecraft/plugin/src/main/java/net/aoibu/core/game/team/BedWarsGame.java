@@ -1,6 +1,8 @@
 package net.aoibu.core.game.team;
 
 import net.aoibu.core.AoibuCore;
+import net.aoibu.core.game.map.MapKit;
+import net.aoibu.core.game.map.Theme;
 import net.aoibu.core.game.GameType;
 import net.aoibu.core.util.Build;
 import net.aoibu.core.util.ItemBuilder;
@@ -50,23 +52,39 @@ public class BedWarsGame extends TeamGame {
         t.forge.add(iron);
         t.forge.add(gold);
         // villagers
+        MapKit.stall(world, fx, Y + 1, fz, 4, theme, t.wool, Material.WHITE_WOOL);
+        MapKit.arch(world, cx + ox * 7, Y + 1, cz + oz * 7, rx, rz, 2, 5, theme, MapKit.concrete(t.wool));
+        MapKit.stall(world, cx - rx * 5 + ox, Y + 1, cz - rz * 5 + oz, 4, theme, Material.LIME_WOOL, Material.WHITE_WOOL);
         shopNpc(cx - rx * 5, cz - rz * 5, "&a&lItem Shop", "shop", t.spawn);
         shopNpc(cx - rx * 5 + ox * 2, cz - rz * 5 + oz * 2, "&b&lTeam Upgrades", "upgrades", t.spawn);
     }
 
     @Override
     protected void buildMiddle() {
+        Theme t = theme;
         int[][] diag = {{26, 26}, {-26, 26}, {26, -26}, {-26, -26}};
         for (int[] d : diag) {
-            Build.island(world, d[0], Y, d[1], 3, random);
+            MapKit.island(world, d[0], Y, d[1], 5.5, t, random);
+            MapKit.pad(world, d[0], Y, d[1], 2, t);
             diamonds.add(generator(d[0], d[1], Material.DIAMOND_BLOCK, Material.DIAMOND, "&b&lDiamond", 1, 4, true, 0, 600, 460, 300));
+            for (int sx : new int[]{-2, 2})
+                for (int sz : new int[]{-2, 2}) MapKit.pillar(world, d[0] + sx, Y + 1, d[1] + sz, 3, t);
+            MapKit.crystal(world, d[0], Y + 8, d[1], Material.LIGHT_BLUE_STAINED_GLASS, Material.DIAMOND_BLOCK);
+            MapKit.scatter(world, d[0], Y, d[1], 5.5, t, random, 0.3);
         }
-        Build.island(world, 0, Y, 0, 9, random);
-        Build.disc(world, 0, Y, 0, 4.5, Material.STONE_BRICKS);
+        MapKit.island(world, 0, Y, 0, 14, t, random);
+        MapKit.plaza(world, 0, Y, 0, 7.5, t);
         emeralds.add(generator(2, 0, Material.EMERALD_BLOCK, Material.EMERALD, "&2&lEmerald", 1, 2, true, 0, 1300, 1000, 600));
         emeralds.add(generator(-2, 0, Material.EMERALD_BLOCK, Material.EMERALD, "&2&lEmerald", 1, 2, true, 0, 1300, 1000, 600));
-        Build.tree(world, 5, Y + 1, 5);
-        Build.tree(world, -5, Y + 1, -5);
+        MapKit.temple(world, 0, Y + 1, 0, 6, 6, 8, t, false);
+        MapKit.crystal(world, 0, Y + 12, 0, Material.LIME_STAINED_GLASS, Material.EMERALD_BLOCK);
+        for (int i = 0; i < 4; i++) {
+            double a = Math.toRadians(45 + 90 * i);
+            MapKit.tree(world, (int) Math.round(Math.cos(a) * 11), Y + 1, (int) Math.round(Math.sin(a) * 11), t, random);
+            double b = Math.toRadians(90 * i + 20);
+            MapKit.lamp(world, (int) Math.round(Math.cos(b) * 9), Y + 1, (int) Math.round(Math.sin(b) * 9), t, 3);
+        }
+        MapKit.scatter(world, 0, Y, 0, 14, t, random, 0.3);
     }
 
     @Override

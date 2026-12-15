@@ -2,6 +2,7 @@ package net.aoibu.core.modes;
 
 import net.aoibu.core.AoibuCore;
 import net.aoibu.core.data.PlayerData;
+import net.aoibu.core.game.map.MapKit;
 import net.aoibu.core.realm.Realm;
 import net.aoibu.core.util.Build;
 import net.aoibu.core.util.ItemBuilder;
@@ -51,8 +52,9 @@ public class BoxPvP {
         world = WorldUtil.voidWorld(WORLD, false);
         for (int cx = -3; cx <= 2; cx++)
             for (int cz = -3; cz <= 2; cz++) world.getChunkAt(cx, cz).setForceLoaded(true);
-        File marker = new File(world.getWorldFolder(), "aoibu_built");
+        File marker = new File(world.getWorldFolder(), "aoibu_built_v2");
         if (!marker.exists()) {
+            if (new File(world.getWorldFolder(), "aoibu_built").exists()) MapKit.clear(world, -R - 1, Y, -R - 1, R + 1, Y + 22, R + 1);
             build();
             try {
                 marker.createNewFile();
@@ -72,6 +74,10 @@ public class BoxPvP {
             v.setCustomNameVisible(true);
             v.getPersistentDataContainer().set(plugin.npcKey(), PersistentDataType.STRING, "boxshop");
         });
+        label(-19, -19, "&8&lCOAL MINE", "&7Wooden pickaxe");
+        label(19, -19, "&f&lIRON MINE", "&7Stone pickaxe");
+        label(-19, 19, "&6&lGOLD MINE", "&7Iron pickaxe");
+        label(19, 19, "&b&lDIAMOND MINE", "&7Iron / diamond pickaxe");
     }
 
     public World world() {
@@ -81,25 +87,72 @@ public class BoxPvP {
     private void build() {
         Build.fill(world, -R, Y - 1, -R, R, Y - 1, R, Material.BEDROCK);
         for (int x = -R; x <= R; x++)
-            for (int z = -R; z <= R; z++)
-                Build.set(world, x, Y, z, (x % 6 == 0 && z % 6 == 0) ? Material.SEA_LANTERN : Material.POLISHED_DEEPSLATE);
-        Build.walls(world, -R - 1, Y, -R - 1, R + 1, Y + 14, R + 1, Material.DEEPSLATE_TILES);
+            for (int z = -R; z <= R; z++) {
+                boolean line = x % 6 == 0 || z % 6 == 0;
+                Material m = (x % 6 == 0 && z % 6 == 0) ? Material.SEA_LANTERN
+                        : line ? Material.DEEPSLATE_TILES : ((x + z) & 1) == 0 ? Material.POLISHED_DEEPSLATE : Material.DEEPSLATE_BRICKS;
+                Build.set(world, x, Y, z, m);
+            }
+        // walls: brick with pillars, a light band and a dark top
+        for (int y = Y; y <= Y + 14; y++)
+            for (int i = -R - 1; i <= R + 1; i++) {
+                boolean pillar = i % 6 == 0;
+                Material m = y == Y + 14 ? Material.POLISHED_BLACKSTONE
+                        : pillar ? Material.POLISHED_BLACKSTONE_BRICKS
+                        : y == Y + 9 ? (Math.floorMod(i, 6) == 3 ? Material.SHROOMLIGHT : Material.CHISELED_DEEPSLATE)
+                        : y == Y + 1 ? Material.POLISHED_DEEPSLATE : Material.DEEPSLATE_BRICKS;
+                Build.set(world, i, y, -R - 1, m);
+                Build.set(world, i, y, R + 1, m);
+                Build.set(world, -R - 1, y, i, m);
+                Build.set(world, R + 1, y, i, m);
+            }
         Build.walls(world, -R - 1, Y + 15, -R - 1, R + 1, Y + 20, R + 1, Material.BARRIER);
-        Build.disc(world, 0, Y, 0, 7.5, Material.SMOOTH_QUARTZ);
+        // spawn: a round quartz plaza with pillars
+        for (int x = -8; x <= 8; x++)
+            for (int z = -8; z <= 8; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d > 8) continue;
+                Build.set(world, x, Y, z, d > 7 ? Material.GOLD_BLOCK : ((int) d) % 3 == 2 ? Material.QUARTZ_BRICKS : Material.SMOOTH_QUARTZ);
+            }
         Build.disc(world, 0, Y, 0, 1.5, Material.GLOWSTONE);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * 2 * i / 8 + Math.PI / 8;
+            int x = (int) Math.round(Math.cos(a) * 6.5), z = (int) Math.round(Math.sin(a) * 6.5);
+            Build.set(world, x, Y + 1, z, Material.CHISELED_QUARTZ_BLOCK);
+            for (int y = Y + 2; y <= Y + 4; y++) Build.set(world, x, y, z, Material.QUARTZ_PILLAR);
+            Build.set(world, x, Y + 5, z, Material.SEA_LANTERN);
+        }
         // four mines, harder ores further from spawn
-        mine(-19, -19, new Material[]{Material.COAL_ORE, Material.COAL_ORE, Material.IRON_ORE, Material.STONE});
-        mine(19, -19, new Material[]{Material.IRON_ORE, Material.LAPIS_ORE, Material.REDSTONE_ORE, Material.COAL_ORE});
-        mine(-19, 19, new Material[]{Material.GOLD_ORE, Material.REDSTONE_ORE, Material.DIAMOND_ORE, Material.IRON_ORE});
-        mine(19, 19, new Material[]{Material.DIAMOND_ORE, Material.EMERALD_ORE, Material.GOLD_ORE, Material.ANCIENT_DEBRIS});
+        mine(-19, -19, Material.COAL_BLOCK, new Material[]{Material.COAL_ORE, Material.COAL_ORE, Material.IRON_ORE, Material.STONE});
+        mine(19, -19, Material.IRON_BLOCK, new Material[]{Material.IRON_ORE, Material.LAPIS_ORE, Material.REDSTONE_ORE, Material.COAL_ORE});
+        mine(-19, 19, Material.GOLD_BLOCK, new Material[]{Material.GOLD_ORE, Material.REDSTONE_ORE, Material.DIAMOND_ORE, Material.IRON_ORE});
+        mine(19, 19, Material.DIAMOND_BLOCK, new Material[]{Material.DIAMOND_ORE, Material.EMERALD_ORE, Material.GOLD_ORE, Material.ANCIENT_DEBRIS});
     }
 
-    private void mine(int cx, int cz, Material[] ores) {
+    private void mine(int cx, int cz, Material frame, Material[] ores) {
         Random r = new Random(cx * 31L + cz);
+        for (int x = cx - 5; x <= cx + 5; x++)
+            for (int z = cz - 5; z <= cz + 5; z++)
+                if (Math.abs(x - cx) == 5 || Math.abs(z - cz) == 5) Build.set(world, x, Y, z, frame);
+        for (int[] c : new int[][]{{-6, -6}, {6, -6}, {-6, 6}, {6, 6}}) {
+            for (int y = Y + 1; y <= Y + 5; y++) Build.set(world, cx + c[0], y, cz + c[1], Material.POLISHED_BLACKSTONE_BRICKS);
+            Build.set(world, cx + c[0], Y + 6, cz + c[1], frame);
+            Build.set(world, cx + c[0], Y + 7, cz + c[1], Material.LANTERN);
+        }
         for (int x = cx - 4; x <= cx + 4; x++)
             for (int z = cz - 4; z <= cz + 4; z++)
                 for (int y = Y + 1; y <= Y + 3; y++)
                     Build.set(world, x, y, z, ores[r.nextInt(ores.length)]);
+    }
+
+    /** A floating sign over a mine; spawned on every start like the shop. */
+    private void label(int x, int z, String title, String sub) {
+        world.spawn(new Location(world, x + 0.5, Y + 6, z + 0.5), org.bukkit.entity.TextDisplay.class, d -> {
+            d.text(Msg.c(title + "\n" + sub));
+            d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+            d.setPersistent(false);
+            d.getPersistentDataContainer().set(plugin.npcKey(), PersistentDataType.STRING, "label");
+        });
     }
 
     public Location spawn() {

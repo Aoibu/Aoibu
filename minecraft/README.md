@@ -160,6 +160,11 @@ Oracle يعطي سيرفر ARM مجاني دائماً (Always Free): حتى 4 �
 | `/tpa <لاعب>` `/tpaccept` `/tpdeny` | الانتقال للاعب في SMP |
 | `/rtp` | مكان عشوائي في SMP |
 | `/claim` `/unclaim` `/trust <لاعب>` `/untrust <لاعب>` | حماية الأرض (الـ chunk اللي واقف فيه، 16 كحد أقصى) |
+| `/register <باسورد> <باسورد>` (`/reg`) | تسجيل حساب أول مرة (يشتغل لما `online-mode=false`) |
+| `/login <باسورد>` (`/log`) | تسجيل الدخول (نفس الـ IP خلال 30 دقيقة يدخل تلقائياً) |
+| `/changepassword <القديم> <الجديد>` | تغيير الباسورد |
+| `/parkour` | باركور اللوبي (حول البرج في النافورة) |
+| `/fly` | الطيران في اللوبي (للرانكات اللي عندها fly) |
 
 ### للأدمن
 
@@ -169,7 +174,19 @@ Oracle يعطي سيرفر ARM مجاني دائماً (Always Free): حتى 4 �
 | `/aoibu games` | الألعاب الشغالة الحين |
 | `/aoibu givecoins <لاعب> <عدد>` | يعطي كوينز |
 | `/aoibu setsmpspawn` | يحفظ مكانك كسبون للـ SMP |
-| `/aoibu reload` | يعيد تحميل `config.yml` |
+| `/aoibu reload` | يعيد تحميل `config.yml` (والرانكات) |
+| `/rank list` | قائمة الرانكات |
+| `/rank set <لاعب> <رانك> [أيام]` | يعطي رانك (للأبد، أو لعدد أيام) |
+| `/rank remove <لاعب>` | يشيل الرانك |
+| `/rank info <لاعب>` | رانك اللاعب ومدته |
+| `/aoibu unregister <لاعب>` | يحذف حساب لاعب (لو نسي الباسورد) |
+
+**الرانكات:** owner, admin, mod, helper, builder, media, titan, legend, elite, hero, vip.
+كل رانك له لون وحركة (wave, shine, pulse, flash, rainbow, static) تظهر في الشات والتاب وفوق الراس.
+تقدر تعدّلها أو تضيف رانكات جديدة من قسم `ranks:` في `config.yml` ثم `/aoibu reload`.
+أول مرة: من الكونسول اكتب `rank set <اسمك> owner`.
+
+**الخرائط:** كل لعبة تختار ستايل عشوائي: Meadow, Sakura, Desert, Frost, Inferno, Starfall.
 
 الإعدادات (كوينز القتل والفوز، العدّاد، أقل عدد لاعبين، إعدادات SMP…) موجودة في:
 `~/aoibu-mc/src/minecraft/data/plugins/AoibuCore/config.yml`
