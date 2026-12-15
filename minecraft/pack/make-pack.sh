@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds AOIBU-pack.zip: every plugin and setting the server needs, ready to upload
 # to a hosting panel (Falix, etc.) and unzip in the server's main folder.
-# Usage: make-pack.sh <path to AoibuCore.jar> <output zip>
+# Usage: make-pack.sh <path to AoibuCore.jar> <output zip> [folder for the loose files]
 set -euo pipefail
-JAR="$(realpath "$1")"; OUT="$(realpath -m "$2")"
+JAR="$(realpath "$1")"; OUT="$(realpath -m "$2")"; LOOSE="${3:+$(realpath -m "$3")}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 cp -r "$HERE/files/." "$WORK/"
@@ -20,3 +20,13 @@ cd "$WORK"
 rm -f "$OUT"
 zip -qr "$OUT" .
 unzip -l "$OUT"
+# The same files one by one, with fixed names, for file managers that cannot unzip.
+if [ -n "$LOOSE" ]; then
+  mkdir -p "$LOOSE"
+  for f in plugins/*.jar; do
+    n=$(basename "$f"); n=${n%%-[0-9]*}; n=${n%.jar}.jar
+    cp "$f" "$LOOSE/$n"
+  done
+  cp plugins/Geyser-Spigot/config.yml "$LOOSE/config.yml"
+  ls -la "$LOOSE"
+fi

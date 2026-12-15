@@ -33,10 +33,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          minecraft/pack/make-pack.sh minecraft/plugin/build/libs/AoibuCore.jar AOIBU-pack.zip
+          minecraft/pack/make-pack.sh minecraft/plugin/build/libs/AoibuCore.jar AOIBU-pack.zip loose
           if ! gh release view mc-pack >/dev/null 2>&1; then
             gh release create mc-pack --title "AOIBU Minecraft server pack" \
               --notes "Every plugin the AOIBU server needs. Unzip it in the server's main folder (see minecraft/README.md)." \
               --target "$GITHUB_SHA" --latest=false
           fi
-          gh release upload mc-pack AOIBU-pack.zip minecraft/plugin/build/libs/AoibuCore.jar --clobber
+          gh release upload mc-pack AOIBU-pack.zip loose/* --clobber
