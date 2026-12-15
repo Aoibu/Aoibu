@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ينزّل بوسترات أفلام المحقق كونان (1 → آخر فيلم) من ويكيبيديا إلى assets/posters/movies/M<n>.webp
 يُشغَّل من GitHub Actions (fetch-posters.yml). يحفظ مصدر كل صورة في sources.json."""
-import io, json, os, sys, urllib.parse, urllib.request
+import io, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from PIL import Image
 
 OUT = "assets/posters/movies"
@@ -26,15 +26,26 @@ EN = {
 JA = {29: "名探偵コナン ハイウェイの堕天使"}
 
 
-def get(url):
+def get(url, tries=4):
+    for i in range(tries):
+        try:
+            return _get(url)
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or i == tries - 1:
+                raise
+            time.sleep(20 * (i + 1))
+
+
+def _get(url):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
 
 def page_image(lang, title):
+    time.sleep(1.5)  # ويكيبيديا ترفض الطلبات السريعة
     q = urllib.parse.urlencode({"action": "query", "titles": title, "prop": "pageimages", "piprop": "original",
-                                "redirects": 1, "format": "json"})
+                                "pilicense": "any", "redirects": 1, "format": "json"})
     d = json.loads(get(f"https://{lang}.wikipedia.org/w/api.php?{q}"))
     for p in d.get("query", {}).get("pages", {}).values():
         if p.get("original"):
@@ -43,6 +54,7 @@ def page_image(lang, title):
 
 
 def search_image(n):
+    time.sleep(1.5)
     q = urllib.parse.urlencode({"action": "query", "list": "search", "format": "json",
                                 "srsearch": f"Detective Conan film {n} Case Closed movie", "srlimit": 5})
     d = json.loads(get(f"https://en.wikipedia.org/w/api.php?{q}"))
@@ -68,6 +80,7 @@ def main():
                 src, page = search_image(n) if n not in JA else (None, None)
             if not src:
                 raise RuntimeError("no image")
+            time.sleep(2)
             im = Image.open(io.BytesIO(get(src))).convert("RGB")
             w = 600
             if im.width > w:
