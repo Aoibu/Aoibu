@@ -85,6 +85,7 @@
     let hls = null, hideT = 0, saveT = 0, countT = 0, resumeT = 0, scrubbing = false, watchedSent = false, destroyed = false;
 
     /* ---------- المصدر ---------- */
+    const VIDEO_TYPES = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm" };
     function setSource() {
       const src = o.src;
       root.classList.add("is-loading");
@@ -96,7 +97,22 @@
           hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) fail(); });
           hls.loadSource(src); hls.attachMedia(v);
         }).catch(() => fail("تعذّر تحميل مكتبة البث."));
-      } else v.src = src;
+      } else {
+        /* نكتب نوع الملف صراحةً (<source type>): سيرفر أويبو (GitHub) يرسل الفيديو بنوع
+           application/octet-stream، والآيفون/الآيباد (Safari) يرفض تشغيله إلا إذا عرف أنه video/mp4. */
+        const type = VIDEO_TYPES[(src.split(/[?#]/)[0].match(/\.(\w+)$/) || [])[1]?.toLowerCase()];
+        if (type) {
+          const el = document.createElement("source");
+          el.src = src; el.type = type;
+          el.addEventListener("error", onMediaError);
+          v.appendChild(el); v.load();
+        } else v.src = src;
+      }
+    }
+    function clearSource() {
+      v.removeAttribute("src");
+      v.querySelectorAll("source").forEach((el) => el.remove());
+      v.load();
     }
 
     /* ---------- الحالة ---------- */
@@ -223,7 +239,7 @@
         case "restart": v.currentTime = 0; $(".ap-resume").hidden = true; play(); break;
         case "next": goNext(); break;
         case "stay": cancelNext(); break;
-        case "retry": $(".ap-error").hidden = true; root.classList.remove("has-error"); if (hls) { hls.destroy(); hls = null; } v.removeAttribute("src"); v.load(); setSource(); play(); break;
+        case "retry": $(".ap-error").hidden = true; root.classList.remove("has-error"); if (hls) { hls.destroy(); hls = null; } clearSource(); setSource(); play(); break;
         case "other": o.onError && o.onError(); break;
       }
     });
@@ -350,18 +366,19 @@
     v.addEventListener("timeupdate", mark);
     v.addEventListener("seeking", mark);
     v.addEventListener("playing", () => { recovers = 0; recovering = false; });
-    v.addEventListener("error", () => {
-      if (hls) return;
+    function onMediaError() {
+      if (hls || destroyed) return;
       if (lastGood > 0 && recovers < 3) {
         recovers += 1; recovering = true;
         const at = lastGood, go = !root.classList.contains("is-paused");
         root.classList.add("is-loading");
-        v.removeAttribute("src"); v.load(); setSource();
+        clearSource(); setSource();
         v.addEventListener("loadedmetadata", () => { v.currentTime = at; $(".ap-resume").hidden = true; if (go) play(); }, { once: true });
         return;
       }
       fail();
-    });
+    }
+    v.addEventListener("error", onMediaError);
     document.addEventListener("fullscreenchange", syncFull);
     document.addEventListener("webkitfullscreenchange", syncFull);
     saveT = setInterval(() => savePos(false), 5000);
@@ -394,7 +411,7 @@
         document.removeEventListener("webkitfullscreenchange", syncFull);
         window.removeEventListener("pagehide", onHide);
         if (hls) hls.destroy();
-        v.pause(); v.removeAttribute("src"); v.load();
+        v.pause(); clearSource();
         root.remove();
       },
     };
