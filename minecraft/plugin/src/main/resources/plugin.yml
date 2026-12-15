@@ -76,6 +76,26 @@ commands:
     description: Let a player build in your claims
   untrust:
     description: Remove a player from your claims
+  rank:
+    description: Give and list ranks (admins)
+    usage: /rank set <player> <rank> [days]
+    aliases: [ranks, setrank]
+  fly:
+    description: Fly in the lobby (ranks)
+  parkour:
+    description: Go to the lobby parkour
+  register:
+    description: Choose a password for your name
+    usage: /register <password> <password>
+    aliases: [reg]
+  login:
+    description: Log in with your password
+    usage: /login <password>
+    aliases: [log]
+  changepassword:
+    description: Change your password
+    usage: /changepassword <old> <new>
+    aliases: [changepass]
   aoibu:
     description: Admin commands
     permission: aoibu.admin

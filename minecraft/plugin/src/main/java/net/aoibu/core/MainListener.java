@@ -90,14 +90,27 @@ public class MainListener implements Listener {
         else if (last.equals("BOXPVP") && p.getWorld().equals(plugin.boxpvp().world())) d.saveState("box", p);
         plugin.hud().create(p);
         plugin.realms().sendToLobby(p);
-        Msg.title(p, plugin.getConfig().getString("sidebar-title", "&b&lAOIBU"), "&7Welcome, &f" + p.getName(), 10, 60, 20);
-        Msg.raw(p, "&8&m                                        ");
-        Msg.raw(p, "  &b&lWelcome to AOIBU &7- Java & Bedrock");
-        Msg.raw(p, "  &7Right click the &bcompass &7or type &e/play");
-        Msg.raw(p, "  &7Modes: &aSkyWars &cBedWars &eEggWars &6Duels &dSkyPvP &6BoxPvP &2SMP");
-        Msg.raw(p, "&8&m                                        ");
-        for (Player o : Bukkit.getOnlinePlayers()) {
-            if (o != p && plugin.realms().is(o, Realm.LOBBY)) Msg.raw(o, "&8[&a+&8] &7" + p.getName());
+        plugin.ranks().apply(p);
+        plugin.auth().join(p, () -> welcome(p));
+    }
+
+    /** Runs once the player is logged in. */
+    private void welcome(Player p) {
+        if (!p.isOnline()) return;
+        if (plugin.realms().is(p, Realm.LOBBY)) plugin.lobby().equip(p);
+        Msg.title(p, "&b&lAOIBU", "&7Welcome, &f" + p.getName(), 10, 60, 20);
+        Msg.raw(p, "&8&m                                                  ");
+        Msg.raw(p, "  &b&lWelcome to AOIBU NETWORK &7- Java & Bedrock");
+        Msg.raw(p, "  &7Walk to a &epavilion&7, right click the &bcompass &7or type &e/play");
+        Msg.raw(p, "  &7Modes: &aSkyWars &cBedWars &eEggWars &6Duels &dSkyPvP &bBoxPvP &2SMP");
+        Msg.raw(p, "  &7Parkour: climb the spire at the fountain for &6coins&7!");
+        Msg.raw(p, "&8&m                                                  ");
+        if (plugin.ranks().of(p).announce()) plugin.ranks().announce(p);
+        else {
+            Component line = Msg.c("&8[&a+&8] ").append(plugin.ranks().chatName(p));
+            for (Player o : Bukkit.getOnlinePlayers()) {
+                if (o != p && plugin.realms().is(o, Realm.LOBBY)) o.sendMessage(line);
+            }
         }
     }
 
@@ -114,6 +127,9 @@ public class MainListener implements Listener {
             p.teleport(plugin.lobby().spawn());
         }
         plugin.realms().forget(p);
+        plugin.auth().quit(p);
+        plugin.ranks().forget(p);
+        plugin.lobby().parkour().quit(p);
         plugin.hud().remove(p);
         plugin.store().unload(p);
     }
@@ -128,7 +144,8 @@ public class MainListener implements Listener {
         switch (realm(p)) {
             case LOBBY -> {
                 if (to.getY() < 60) p.teleport(plugin.lobby().spawn());
-                else if (!p.getAllowFlight() && p.isOnGround() && p.getGameMode() == GameMode.ADVENTURE) p.setAllowFlight(true);
+                else if (!p.getAllowFlight() && p.isOnGround() && p.getGameMode() == GameMode.ADVENTURE
+                        && !plugin.lobby().parkour().active(p)) p.setAllowFlight(true);
             }
             case GAME -> {
                 Game g = plugin.games().get(p);
@@ -149,6 +166,12 @@ public class MainListener implements Listener {
     public void onDoubleJump(PlayerToggleFlightEvent e) {
         Player p = e.getPlayer();
         if (realm(p) != Realm.LOBBY || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
+        if (plugin.lobby().parkour().active(p)) {
+            e.setCancelled(true);
+            p.setAllowFlight(false);
+            return;
+        }
+        if (flying.contains(p.getUniqueId()) && plugin.ranks().of(p).fly()) return; // real flight for ranks with /fly
         e.setCancelled(true);
         p.setAllowFlight(false);
         p.setFlying(false);
@@ -170,6 +193,8 @@ public class MainListener implements Listener {
         Player a = attacker(e.getDamager());
         if (victimEntity.getPersistentDataContainer().has(plugin.npcKey(), PersistentDataType.STRING)) {
             e.setCancelled(true);
+            String tag = victimEntity.getPersistentDataContainer().get(plugin.npcKey(), PersistentDataType.STRING);
+            if (a != null && tag != null && tag.startsWith("mode:") && debounce(a)) plugin.lobby().clickNpc(a, tag.substring(5));
             return;
         }
         if (!(victimEntity instanceof Player v)) {
@@ -401,6 +426,13 @@ public class MainListener implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent e) {
         Player p = e.getPlayer();
+        if (plugin.auth().locked(p)) return;
+        if (e.getAction() == Action.PHYSICAL && realm(p) == Realm.LOBBY && e.getClickedBlock() != null
+                && e.getClickedBlock().getType().name().endsWith("PRESSURE_PLATE")) {
+            plugin.lobby().parkour().onPlate(p, e.getClickedBlock());
+            e.setCancelled(true);
+            return;
+        }
         ItemStack item = e.getItem();
         String action = ItemBuilder.tagOf(item, plugin.actionKey());
         if (action != null) {
@@ -412,6 +444,8 @@ public class MainListener implements Listener {
                 case "stats" -> Commands.openStats(plugin, p, p);
                 case "smp" -> plugin.joinMode(p, "smp");
                 case "leave" -> plugin.realms().sendToLobby(p);
+                case "pk_cp" -> plugin.lobby().parkour().toCheckpoint(p);
+                case "pk_leave" -> plugin.lobby().parkour().leave(p);
                 case "kits" -> {
                     if (plugin.skypvp().inSafeZone(p.getLocation())) plugin.skypvp().openKits(p);
                     else Msg.bar(p, "&cGo back to the spawn to change kit.");
@@ -451,9 +485,9 @@ public class MainListener implements Listener {
         String tag = en.getPersistentDataContainer().get(plugin.npcKey(), PersistentDataType.STRING);
         if (tag != null) {
             e.setCancelled(true);
-            if (e.getHand() != EquipmentSlot.HAND) return;
+            if (e.getHand() != EquipmentSlot.HAND || plugin.auth().locked(p)) return;
             if (tag.startsWith("mode:")) {
-                plugin.joinMode(p, tag.substring(5));
+                if (debounce(p)) plugin.lobby().clickNpc(p, tag.substring(5));
                 return;
             }
             if (tag.equals("boxshop")) {
@@ -470,8 +504,35 @@ public class MainListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onInteractAt(PlayerInteractAtEntityEvent e) {
-        if (e.getRightClicked().getPersistentDataContainer().has(plugin.npcKey(), PersistentDataType.STRING)) e.setCancelled(true);
+        String tag = e.getRightClicked().getPersistentDataContainer().get(plugin.npcKey(), PersistentDataType.STRING);
+        if (tag == null) return;
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        if (e.getHand() == EquipmentSlot.HAND && tag.startsWith("mode:") && !plugin.auth().locked(p) && debounce(p))
+            plugin.lobby().clickNpc(p, tag.substring(5));
     }
+
+    /** Hitting an NPC also opens its game (fires before the NPC's invulnerability stops normal damage events). */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onAttackNpc(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
+        String tag = e.getAttacked().getPersistentDataContainer().get(plugin.npcKey(), PersistentDataType.STRING);
+        if (tag == null) return;
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        if (tag.startsWith("mode:") && !plugin.auth().locked(p) && debounce(p)) plugin.lobby().clickNpc(p, tag.substring(5));
+    }
+
+    private final java.util.Map<java.util.UUID, Long> lastClick = new java.util.HashMap<>();
+
+    /** One NPC click per 0.6 s (the game sends several events for one click). */
+    private boolean debounce(Player p) {
+        long now = System.currentTimeMillis();
+        Long last = lastClick.put(p.getUniqueId(), now);
+        return last == null || now - last > 600;
+    }
+
+    /** Players with a rank that may fly and who switched it on with /fly. */
+    public static final java.util.Set<java.util.UUID> flying = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @EventHandler(ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent e) {
@@ -568,7 +629,9 @@ public class MainListener implements Listener {
     public void onChat(AsyncChatEvent e) {
         Player sender = e.getPlayer();
         String tag = plugin.hud().chatTag(sender);
-        Component prefix = Msg.c("&8[" + tag + "&8] &f" + sender.getName() + "&7: &f");
-        e.renderer((source, displayName, message, viewer) -> prefix.append(message));
+        var rank = plugin.ranks().of(sender);
+        Component prefix = Msg.c("&8[" + tag + "&8] ").append(plugin.ranks().chatName(sender)).append(Msg.c("&8: "));
+        Component msg = e.message().color(rank.chatColor());
+        e.renderer((source, displayName, message, viewer) -> prefix.append(msg));
     }
 }

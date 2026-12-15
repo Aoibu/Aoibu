@@ -38,8 +38,13 @@ public class Sidebar {
         return board;
     }
 
+    public void title(net.kyori.adventure.text.Component title) {
+        objective.displayName(title);
+    }
+
+    /** Lines only; the title is set with {@link #title}. A null title keeps the current one. */
     public void update(String title, List<String> lines) {
-        objective.displayName(Msg.c(title));
+        if (title != null) objective.displayName(Msg.c(title));
         int size = Math.min(lines.size(), ENTRIES.length);
         for (int i = 0; i < size; i++) {
             Team t = board.getTeam("line" + i);

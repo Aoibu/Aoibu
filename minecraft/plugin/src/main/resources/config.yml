@@ -4,8 +4,12 @@
 # Empty = use SERVER_ADDRESS from the .env file.
 server-address: ""
 prefix: "&b&lAOIBU &8» &7"
-sidebar-title: "&b&lAOIBU"
-tab-header: "&b&lAOIBU NETWORK"
+# Moving title of the scoreboard and the tab list.
+# animation: static, pulse, wave, rainbow, shine, flash. Colours: #RRGGBB or names like aqua, gold.
+title:
+  text: "AOIBU NETWORK"
+  colors: ["#3FD0FF", "#FFFFFF"]
+  animation: shine
 
 # Seconds before a game starts once enough players joined.
 countdown: 30
@@ -29,3 +33,104 @@ smp:
   max-claims: 16
   rtp-radius: 3000
   rtp-cooldown-seconds: 60
+
+lobby:
+  # Coins for finishing the parkour the first time.
+  parkour-reward: 100
+
+# Password login for servers that let players without a paid account join (online-mode=false).
+# auto = on when online-mode is false. Bedrock players never need it (Xbox checks them).
+login:
+  enabled: auto
+  # Same device (IP) within this many minutes = logged in automatically.
+  session-minutes: 30
+  timeout-seconds: 90
+  max-attempts: 5
+
+# Ranks. Give one with /rank set <player> <rank> [days]. The rank with the highest priority is shown first.
+#   tag: text in [brackets] (empty = no tag)        colors: one or more colours (#RRGGBB or names)
+#   animation: static, pulse, wave, rainbow, shine, flash
+#   bold: bold tag      name-color: colour of the name (default: first colour)    chat-color: colour of messages
+#   admin: may use /aoibu and /rank     fly: may /fly in the lobby     announce: the lobby sees when they join
+# After changing: /aoibu reload
+ranks:
+  owner:
+    tag: "OWNER"
+    colors: ["#FF2E2E", "#FFB000", "#FF2E2E"]
+    animation: wave
+    bold: true
+    priority: 100
+    admin: true
+    fly: true
+    announce: true
+  admin:
+    tag: "ADMIN"
+    colors: ["#FF4B4B", "#FFFFFF"]
+    animation: shine
+    bold: true
+    priority: 90
+    admin: true
+    fly: true
+    announce: true
+  mod:
+    tag: "MOD"
+    colors: ["#B44CFF", "#FF8CFF"]
+    animation: wave
+    priority: 80
+    fly: true
+  helper:
+    tag: "HELPER"
+    colors: ["#3D8BFF", "#9FE0FF"]
+    animation: pulse
+    priority: 70
+  builder:
+    tag: "BUILDER"
+    colors: ["#2ECC71", "#C9FFC0"]
+    animation: shine
+    priority: 60
+    fly: true
+  media:
+    tag: "MEDIA"
+    colors: ["#FF2E2E", "#FFFFFF"]
+    animation: flash
+    bold: true
+    priority: 55
+    fly: true
+    announce: true
+  titan:
+    tag: "TITAN"
+    colors: ["#FFFFFF"]
+    animation: rainbow
+    bold: true
+    priority: 50
+    name-color: "#FFD84A"
+    fly: true
+    announce: true
+  legend:
+    tag: "LEGEND"
+    colors: ["#FFD700", "#FF8C00", "#FFF3A0"]
+    animation: wave
+    bold: true
+    priority: 40
+    fly: true
+    announce: true
+  elite:
+    tag: "ELITE"
+    colors: ["#00E5FF", "#FFFFFF"]
+    animation: shine
+    priority: 30
+    fly: true
+  hero:
+    tag: "HERO"
+    colors: ["#FF9F1C", "#FFE08A"]
+    animation: pulse
+    priority: 20
+  vip:
+    tag: "VIP"
+    colors: ["#55FF55"]
+    animation: static
+    priority: 10
+  default:
+    tag: ""
+    colors: ["#AAAAAA"]
+    priority: 0

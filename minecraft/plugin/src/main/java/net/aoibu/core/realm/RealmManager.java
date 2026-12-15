@@ -59,6 +59,7 @@ public class RealmManager {
             }
         }
         plugin.combat().clear(p);
+        plugin.lobby().parkour().stop(p);
         realms.put(p.getUniqueId(), Realm.LOBBY);
         plugin.store().save(p);
     }

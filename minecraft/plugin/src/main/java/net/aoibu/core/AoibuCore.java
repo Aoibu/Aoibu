@@ -1,6 +1,9 @@
 package net.aoibu.core;
 
+import net.aoibu.core.auth.AuthListener;
+import net.aoibu.core.auth.AuthManager;
 import net.aoibu.core.data.PlayerStore;
+import net.aoibu.core.rank.RankManager;
 import net.aoibu.core.game.CombatTracker;
 import net.aoibu.core.game.GameManager;
 import net.aoibu.core.game.GameType;
@@ -30,12 +33,18 @@ public class AoibuCore extends JavaPlugin {
     private SmpManager smp;
     private CombatTracker combat;
     private HudManager hud;
+    private RankManager ranks;
+    private AuthManager auth;
     private NamespacedKey npcKey;
     private NamespacedKey actionKey;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        // add settings that are new in this version to an older config.yml
+        getConfig().options().copyDefaults(true);
+        saveConfig();
+        reloadConfig(); // read the merged file back, so new sections are real values and not only defaults
         Msg.PREFIX = getConfig().getString("prefix", Msg.PREFIX);
         npcKey = new NamespacedKey(this, "npc");
         actionKey = new NamespacedKey(this, "action");
@@ -44,6 +53,9 @@ public class AoibuCore extends JavaPlugin {
         combat = new CombatTracker();
         realms = new RealmManager(this);
         hud = new HudManager(this);
+        ranks = new RankManager(this);
+        ranks.load();
+        auth = new AuthManager(this);
         games = new GameManager(this);
         games.cleanLeftovers();
         smp = new SmpManager(this);
@@ -55,6 +67,7 @@ public class AoibuCore extends JavaPlugin {
         boxpvp.load();
 
         getServer().getPluginManager().registerEvents(new Menu.Listen(), this);
+        getServer().getPluginManager().registerEvents(new AuthListener(auth), this);
         getServer().getPluginManager().registerEvents(new MainListener(this), this);
         Commands cmds = new Commands(this);
         for (String name : getDescription().getCommands().keySet()) {
@@ -66,6 +79,11 @@ public class AoibuCore extends JavaPlugin {
         }
 
         Bukkit.getScheduler().runTaskTimer(this, hud::tick, 20, 20);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            ranks.tick();
+            hud.animate();
+        }, 10, 2);
+        Bukkit.getScheduler().runTaskTimer(this, lobby::tick, 20, 5);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             hud.tab();
             lobby.updateCounters();
@@ -79,7 +97,9 @@ public class AoibuCore extends JavaPlugin {
         for (Player p : Bukkit.getOnlinePlayers()) {
             hud.create(p);
             realms.sendToLobby(p);
+            ranks.apply(p);
         }
+        getLogger().info("Login (/register, /login): " + (auth.enabled() ? "ON" : "OFF (online-mode is on, accounts are checked by Mojang)"));
         StringBuilder worlds = new StringBuilder();
         for (World w : Bukkit.getWorlds()) worlds.append(w.getName()).append(' ');
         getLogger().info("Worlds: " + worlds.toString().trim());
@@ -97,11 +117,13 @@ public class AoibuCore extends JavaPlugin {
             }
         }
         if (store != null) store.saveAll();
+        if (auth != null) auth.save();
         if (smp != null) smp.saveClaims();
     }
 
     /** Join a mode by name: smp, skypvp, boxpvp, skywars, bedwars, eggwars, duels, lobby. */
     public void joinMode(Player p, String mode) {
+        if (auth.locked(p)) return;
         Realm r = realms.get(p);
         if ((r == Realm.SKYPVP || r == Realm.BOXPVP) && combat.inCombat(p)) {
             Msg.send(p, "&cYou are in combat! Wait a few seconds.");
@@ -144,6 +166,8 @@ public class AoibuCore extends JavaPlugin {
     public SmpManager smp() { return smp; }
     public CombatTracker combat() { return combat; }
     public HudManager hud() { return hud; }
+    public RankManager ranks() { return ranks; }
+    public AuthManager auth() { return auth; }
     public NamespacedKey npcKey() { return npcKey; }
     public NamespacedKey actionKey() { return actionKey; }
 }

@@ -34,6 +34,10 @@ public class Commands implements CommandExecutor, TabCompleter {
             admin(sender, args);
             return true;
         }
+        if (name.equals("rank")) {
+            plugin.ranks().command(sender, args);
+            return true;
+        }
         if (!(sender instanceof Player p)) {
             sender.sendMessage("Players only.");
             return true;
@@ -43,6 +47,29 @@ public class Commands implements CommandExecutor, TabCompleter {
             return true;
         }
         switch (name) {
+            case "register" -> plugin.auth().register(p, args);
+            case "login" -> plugin.auth().login(p, args);
+            case "changepassword" -> plugin.auth().changePassword(p, args);
+            case "fly" -> {
+                if (!plugin.ranks().of(p).fly() && !p.hasPermission("aoibu.admin")) {
+                    Msg.send(p, "&cYou need a rank to fly in the lobby.");
+                } else if (!plugin.realms().is(p, Realm.LOBBY)) {
+                    Msg.send(p, "&cYou can only fly in the lobby.");
+                } else if (MainListener.flying.remove(p.getUniqueId())) {
+                    p.setFlying(false);
+                    Msg.send(p, "&7Flight &cOFF&7. Double jump is back.");
+                } else {
+                    MainListener.flying.add(p.getUniqueId());
+                    p.setAllowFlight(true);
+                    p.setFlying(true);
+                    Msg.send(p, "&7Flight &aON&7. Double tap jump to fly.");
+                }
+            }
+            case "parkour" -> {
+                if (!plugin.realms().is(p, Realm.LOBBY)) plugin.realms().sendToLobby(p);
+                p.teleport(plugin.lobby().spawn().clone().add(0, 0, 3.5));
+                Msg.send(p, "&7The parkour starts at the &dgold plate &7next to the fountain. Climb to the crystal!");
+            }
             case "lobby" -> plugin.joinMode(p, "lobby");
             case "play" -> {
                 if (args.length == 0) plugin.lobby().openMenu(p);
@@ -129,6 +156,8 @@ public class Commands implements CommandExecutor, TabCompleter {
             case "reload" -> {
                 plugin.reloadConfig();
                 Msg.PREFIX = plugin.getConfig().getString("prefix", Msg.PREFIX);
+                plugin.ranks().load();
+                for (Player o : Bukkit.getOnlinePlayers()) plugin.ranks().apply(o);
                 Msg.send(s, "&aConfig reloaded.");
             }
             case "setsmpspawn" -> {
@@ -156,6 +185,13 @@ public class Commands implements CommandExecutor, TabCompleter {
                 for (Game g : plugin.games().sorted())
                     Msg.raw(s, " &7- &f" + g.type.display + " #" + g.id + " &7" + g.state() + " &a" + g.size() + "&7/" + g.maxPlayers());
             }
+            case "unregister", "resetpassword" -> {
+                if (args.length < 2) {
+                    Msg.send(s, "&c/aoibu unregister <player>");
+                    return;
+                }
+                plugin.auth().unregister(s, args[1]);
+            }
             case "givecoins" -> {
                 if (args.length < 3) {
                     Msg.send(s, "&c/aoibu givecoins <player> <amount>");
@@ -178,6 +214,8 @@ public class Commands implements CommandExecutor, TabCompleter {
                 Msg.send(s, "&e/aoibu forcestart &7- start the game you are waiting in");
                 Msg.send(s, "&e/aoibu games &7- list running arenas");
                 Msg.send(s, "&e/aoibu givecoins <player> <amount>");
+                Msg.send(s, "&e/rank set <player> <rank> [days] &7- give a rank, &e/rank list");
+                Msg.send(s, "&e/aoibu unregister <player> &7- reset a forgotten password");
                 Msg.send(s, "&7Build in the lobby/SkyPvP/BoxPvP: op + &e/gamemode creative");
             }
         }
@@ -211,11 +249,20 @@ public class Commands implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         String name = cmd.getName().toLowerCase();
         List<String> out = new ArrayList<>();
+        if (name.equals("rank") && args.length >= 2) {
+            String a2 = args[args.length - 1].toLowerCase();
+            List<String> opts = new ArrayList<>();
+            if (args.length == 2) for (Player p : Bukkit.getOnlinePlayers()) opts.add(p.getName());
+            if (args.length == 3 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("give"))) opts.addAll(plugin.ranks().all().keySet());
+            for (String o : opts) if (o.toLowerCase().startsWith(a2)) out.add(o);
+            return out;
+        }
         if (args.length != 1) return out;
         String a = args[0].toLowerCase();
         List<String> options = switch (name) {
             case "play" -> List.of("skywars", "bedwars", "eggwars", "duels", "skypvp", "boxpvp", "smp");
-            case "aoibu" -> List.of("reload", "setsmpspawn", "forcestart", "games", "givecoins");
+            case "aoibu" -> List.of("reload", "setsmpspawn", "forcestart", "games", "givecoins", "unregister");
+            case "rank" -> List.of("list", "set", "remove", "info");
             case "home", "delhome" -> sender instanceof Player p ? new ArrayList<>(plugin.store().get(p).homes()) : List.of();
             case "duel", "tpa", "trust", "untrust", "stats" -> {
                 List<String> names = new ArrayList<>();
