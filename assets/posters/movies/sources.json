@@ -1,1 +1,118 @@
-{}
+{
+ "M1": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/5/51/DetectiveConanMovie1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Time_Bombed_Skyscraper"
+ },
+ "M2": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/8/8d/Case_Closed_14_target_%28movie%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Fourteenth_Target"
+ },
+ "M3": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/9/91/DetectiveConanMovie3.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Last_Wizard_of_the_Century"
+ },
+ "M4": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/7/71/DetectiveConanMovie4.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_Captured_in_Her_Eyes"
+ },
+ "M5": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/4/46/DetectiveConanMovie5.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_Countdown_to_Heaven"
+ },
+ "M6": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/2/2b/Detective_Conan_movie_6.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Phantom_of_Baker_Street"
+ },
+ "M7": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/c/c8/DetectiveConanMovie7.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Crossroad_in_the_Ancient_Capital"
+ },
+ "M8": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/1/11/Detective_Conan_Movie_8.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Magician_of_the_Silver_Sky"
+ },
+ "M9": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/b/b8/DetectiveConanMovie9.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Strategy_Above_the_Depths"
+ },
+ "M10": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/1/16/DetectiveConanMovie10.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_The_Private_Eyes%27_Requiem"
+ },
+ "M11": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/d/d0/DetectiveConanMovie11.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Jolly_Roger_in_the_Deep_Azure"
+ },
+ "M12": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/e/ec/DetectiveConanMovie12.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Full_Score_of_Fear"
+ },
+ "M13": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/c/c3/DetectiveConanmovie13.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_The_Raven_Chaser"
+ },
+ "M14": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/1/1d/Case_Closed_The_Lost_Ship_in_the_Sky_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_The_Lost_Ship_in_the_Sky"
+ },
+ "M15": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/f/f8/Detective_Conan_Movie_15.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Quarter_of_Silence"
+ },
+ "M16": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/3/39/Detective_Conan_Movie_16_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_The_Eleventh_Striker"
+ },
+ "M17": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/c/c3/DetectiveConan-M17.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Private_Eye_in_the_Distant_Sea"
+ },
+ "M18": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/3/3d/DetectiveConanmovie18.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Dimensional_Sniper"
+ },
+ "M19": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/5/5d/Detective_Conan%2C_Sunflowers_of_Inferno_Movie_Poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_Sunflowers_of_Inferno"
+ },
+ "M20": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/6/63/Detective_Conan_movie_2016.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Darkest_Nightmare"
+ },
+ "M21": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/6/69/Detective_Conan_%E2%80%93_The_Crimson_Love_Letter_%282017_film%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Crimson_Love_Letter"
+ },
+ "M22": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/4/41/Detective-conan-22.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_Zero_the_Enforcer"
+ },
+ "M23": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/0/0f/Detective-Conan-Movie-23.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Fist_of_Blue_Sapphire"
+ },
+ "M24": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/7/7b/Detective-Conan-Movie-24.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Scarlet_Bullet"
+ },
+ "M25": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/1/1a/Conan_movie2022_poster02.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Case_Closed%3A_The_Bride_of_Halloween"
+ },
+ "M26": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/7/7e/Detective_Conan_Black_Iron_Submarine_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Black_Iron_Submarine"
+ },
+ "M27": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/1/16/Detective_Conan_The_Million_Dollar_Pentagram_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_The_Million-dollar_Pentagram"
+ },
+ "M28": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/8/86/DetectiveConanOneeyedFlashback.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_One-eyed_Flashback"
+ },
+ "M29": {
+  "image": "https://upload.wikimedia.org/wikipedia/en/b/b1/Poster_Conan_Movie_29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+  "page": "https://en.wikipedia.org/wiki/Detective_Conan%3A_Fallen_Angel_of_the_Highway"
+ }
+}
