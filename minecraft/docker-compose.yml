@@ -1,0 +1,61 @@
+# AOIBU Minecraft server: Java + Bedrock, every Java version from 1.8 up.
+# Settings you usually change live in the .env file next to this one (see .env.example).
+# Start:   docker compose up -d --build
+# Console: docker attach aoibu-mc      (leave with Ctrl+P then Ctrl+Q)
+# Logs:    docker compose logs -f
+services:
+  minecraft:
+    build: .
+    image: aoibu-minecraft
+    container_name: aoibu-mc
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    ports:
+      - "25565:25565"        # Java Edition
+      - "19132:19132/udp"    # Bedrock (older versions, RakNet)
+      - "19132:19132/tcp"    # Bedrock (new versions: NetherNet signaling)
+      - "19133:19133/udp"    # Bedrock (new versions: NetherNet)
+    environment:
+      EULA: "TRUE"
+      TYPE: "PAPER"
+      # 26.1.2 is the newest version Geyser (Bedrock support) works on.
+      # Newer Java clients (26.2+) still join thanks to ViaVersion.
+      VERSION: "26.1.2"
+      # RAM for the server. Oracle free (24 GB): 8G is plenty. A 4 GB machine: 2500M.
+      MEMORY: "${MC_MEMORY:-4G}"
+      USE_AIKAR_FLAGS: "TRUE"
+      MOTD: "${MC_MOTD:-§b§lAOIBU §8| §aSkyWars §cBedWars §eEggWars §6PvP §2SMP}"
+      MAX_PLAYERS: "100"
+      ONLINE_MODE: "${MC_ONLINE_MODE:-TRUE}"
+      ENFORCE_SECURE_PROFILE: "FALSE"
+      ALLOW_FLIGHT: "TRUE"
+      DIFFICULTY: "normal"
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+      SPAWN_PROTECTION: "0"
+      # Your Java username(s), comma separated, become admins (op). Must be real usernames.
+      OPS: "${MC_OPS:-}"
+      # Shown at the bottom of the scoreboard
+      SERVER_ADDRESS: "${SERVER_ADDRESS:-}"
+      # Old and new Java versions
+      MODRINTH_PROJECTS: |
+        viaversion
+        viabackwards
+        viarewind
+      # Bedrock players (Geyser) without a Java account (Floodgate)
+      PLUGINS: |
+        https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot
+        https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot
+    volumes:
+      - ./data:/data
+
+  # Optional: a free public address without opening ports (playit.gg).
+  # 1) Get a secret key at https://playit.gg  2) put it in .env as PLAYIT_SECRET  3) docker compose --profile playit up -d
+  playit:
+    image: ghcr.io/playit-cloud/playit-agent:latest
+    profiles: ["playit"]
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: "${PLAYIT_SECRET:-}"

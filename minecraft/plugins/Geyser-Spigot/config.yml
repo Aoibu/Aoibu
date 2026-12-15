@@ -1,0 +1,19 @@
+# Geyser lets Bedrock players (phones, Windows, Xbox, PlayStation, Switch) join the Java server.
+# Only the settings we change are listed; Geyser uses its defaults for everything else.
+bedrock:
+  # Older Bedrock versions connect with RakNet on UDP 19132. The built-in signaling for
+  # NetherNet (the new Bedrock connection method) uses TCP 19132.
+  port: 19132
+  # New Bedrock versions connect with NetherNet (WebRTC) on UDP 19133.
+  webrtc-port: 19133
+  # Accept both, so every Bedrock version Geyser supports can join.
+  transport: both
+java:
+  # Bedrock players join with their Xbox account only, no Java account needed (Floodgate).
+  auth-type: floodgate
+motd:
+  secondary-motd: "AOIBU Network"
+gameplay:
+  server-name: "AOIBU"
+  show-coordinates: true
+config-version: 12

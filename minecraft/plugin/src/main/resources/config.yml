@@ -1,0 +1,31 @@
+# AoibuCore settings. After editing, restart the server (or /aoibu reload for most values).
+
+# Your server address, shown at the bottom of the sidebar.
+# Empty = use SERVER_ADDRESS from the .env file.
+server-address: ""
+prefix: "&b&lAOIBU &8» &7"
+sidebar-title: "&b&lAOIBU"
+tab-header: "&b&lAOIBU NETWORK"
+
+# Seconds before a game starts once enough players joined.
+countdown: 30
+# How many arenas of one mode may run at the same time.
+max-arenas-per-mode: 10
+# Players needed to start (at least 2).
+min-players:
+  skywars: 2
+  bedwars: 2
+  eggwars: 2
+
+coins:
+  kill: 5
+  win: 25
+  skypvp-kill: 3
+  boxpvp-kill: 15
+
+smp:
+  pvp: false
+  max-homes: 3
+  max-claims: 16
+  rtp-radius: 3000
+  rtp-cooldown-seconds: 60

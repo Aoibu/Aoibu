@@ -1,0 +1,84 @@
+name: AoibuCore
+version: '${version}'
+main: net.aoibu.core.AoibuCore
+api-version: '1.21'
+author: Aoibu
+description: Lobby, SMP, SkyWars, BedWars, EggWars, Duels, SkyPvP and BoxPvP in one plugin.
+commands:
+  lobby:
+    description: Go back to the lobby
+    aliases: [hub, l, leave, spawnlobby]
+  play:
+    description: Join a game mode
+    usage: /play <skywars|bedwars|eggwars|duels|skypvp|boxpvp|smp>
+    aliases: [join]
+  games:
+    description: Open the game menu
+    aliases: [menu, modes]
+  smp:
+    description: Go to the survival world
+    aliases: [survival]
+  skypvp:
+    description: Go to SkyPvP
+  boxpvp:
+    description: Go to BoxPvP
+  skywars:
+    description: Join SkyWars
+    aliases: [sw]
+  bedwars:
+    description: Join BedWars
+    aliases: [bw]
+  eggwars:
+    description: Join EggWars
+    aliases: [ew]
+  duels:
+    description: Join 1v1 Duels (PvP)
+    aliases: [pvp]
+  duel:
+    description: Challenge a player to a duel
+    usage: /duel <player> | /duel accept
+  stats:
+    description: Show your stats
+    aliases: [profile]
+  coins:
+    description: Show your coins
+    aliases: [balance, bal, money]
+  kit:
+    description: Choose a SkyPvP kit
+    aliases: [kits]
+  shop:
+    description: Open the BoxPvP shop
+  spawn:
+    description: Go to the spawn of your current mode
+  sethome:
+    description: Set a home in the SMP
+  home:
+    description: Teleport to a home in the SMP
+    aliases: [homes]
+  delhome:
+    description: Delete a home
+  tpa:
+    description: Ask to teleport to a player (SMP)
+  tpaccept:
+    description: Accept a teleport request
+    aliases: [tpyes]
+  tpdeny:
+    description: Deny a teleport request
+    aliases: [tpno]
+  rtp:
+    description: Random teleport in the SMP world
+    aliases: [wild]
+  claim:
+    description: Protect the chunk you are standing in (SMP)
+  unclaim:
+    description: Remove the claim of this chunk
+  trust:
+    description: Let a player build in your claims
+  untrust:
+    description: Remove a player from your claims
+  aoibu:
+    description: Admin commands
+    permission: aoibu.admin
+permissions:
+  aoibu.admin:
+    default: op
