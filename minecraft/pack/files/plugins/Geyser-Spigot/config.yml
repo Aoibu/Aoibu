@@ -1,5 +1,5 @@
 # Geyser lets Bedrock players (phones, Windows, Xbox, PlayStation, Switch) join the Java server.
-# Settings for a hosting panel that gives you ONE extra port (open for TCP and UDP).
+# Settings for a hosting panel that gives you ONE extra port.
 bedrock:
   # >>> Put the extra port number from your hosting panel here <<<
   port: 19132
@@ -7,6 +7,11 @@ bedrock:
   webrtc-port: 0
   # Bedrock 26.60 and newer only connect with NetherNet.
   transport: nethernet
+  signaling:
+    # builtin = players join with IP:port (needs the port open for TCP and UDP).
+    # nxs = Geyser registers with an outside service; the console prints the address to join with.
+    # hybrid = both at once, so players can join even when the host does not open UDP.
+    mode: hybrid
 java:
   # Bedrock players join with their Xbox account only, no Java account needed (Floodgate).
   auth-type: floodgate
@@ -15,4 +20,8 @@ motd:
 gameplay:
   server-name: "AOIBU"
   show-coordinates: true
+advanced:
+  nxs:
+    # Lets the outside service help players connect when the server's ports are not reachable.
+    assisted-joins: true
 config-version: 12
