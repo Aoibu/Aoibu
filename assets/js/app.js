@@ -319,12 +319,7 @@
       ${NAV.slice(0, 4).map((n) => `<a href="${n.href}" data-nav="${n.key}" ${n.key === page ? 'aria-current="page"' : ""}>${icon(n.icon)}<span>${n.label}</span></a>`).join("")}
       <button type="button" data-open-search>${icon("search")}<span>بحث</span></button></nav>`;
     document.body.appendChild(tab);
-    glass((LG) => {
-      const items = NAV.slice(0, 4).map((n) => ({ icon: icon(n.icon), label: n.label, href: n.href, current: n.key === page, className: "!flex-1 !flex-col !gap-0.5 !px-1 !text-[11px]" + (n.key === page ? " !text-[#3291FF]" : "") }));
-      items.push({ icon: icon("search"), label: "بحث", onClick: openSearch, className: "!flex-1 !flex-col !gap-0.5 !px-1 !text-[11px]" });
-      tab.classList.add("is-glass");
-      LG.group($("nav", tab), { ariaLabel: "تنقل سريع", size: "lg", material: "clear", className: "w-full", items });
-    });
+    // الشريط السفلي بزجاج "خفيف" (ضبابية CSS فقط) — مكتبة الزجاج السائل كانت ثقيلة عليه في الهواتف.
 
     const footer = $("#site-footer");
     if (footer) {

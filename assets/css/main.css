@@ -179,23 +179,47 @@ main { display: block; }
 :root[data-theme="light"] .theme-toggle .i-moon { display: none; }
 .only-mobile { display: none !important; }
 
-/* ---------- شريط التنقل السفلي (للجوال) ---------- */
+/* ---------- شريط التنقل السفلي (للجوال) ----------
+   زجاج "خفيف": ضبابية CSS فقط بدون مكتبة الزجاج السائل (أسرع بكثير على الهواتف). */
 .tabbar {
   position: fixed; inset-inline: 0; bottom: 0; z-index: 60;
   display: none;
-  background: var(--header-bg);
-  backdrop-filter: saturate(160%) blur(16px);
-  -webkit-backdrop-filter: saturate(160%) blur(16px);
-  border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 0 12px calc(8px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  --tb-bg: rgba(14, 18, 38, 0.55);
+  --tb-line: rgba(255, 255, 255, 0.12);
+  --tb-hi: rgba(255, 255, 255, 0.16);
+  --tb-on: rgba(50, 145, 255, 0.16);
 }
-.tabbar nav { display: grid; grid-template-columns: repeat(5, 1fr); height: 64px; }
+:root[data-theme="light"] .tabbar {
+  --tb-bg: rgba(255, 255, 255, 0.6);
+  --tb-line: rgba(10, 20, 60, 0.1);
+  --tb-hi: rgba(255, 255, 255, 0.9);
+  --tb-on: rgba(50, 145, 255, 0.12);
+}
+.tabbar nav {
+  pointer-events: auto;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+  height: 60px; padding: 5px; border-radius: 999px;
+  background: var(--tb-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid var(--tb-line);
+  box-shadow: inset 0 1px 0 var(--tb-hi), 0 10px 30px rgba(0, 0, 0, 0.28);
+  transform: translateZ(0);
+}
 .tabbar a, .tabbar button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font-size: 11px; color: var(--text-3); transition: color 0.2s;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--text-3);
+  transition: color 0.2s, background-color 0.2s, transform 0.15s;
+  -webkit-tap-highlight-color: transparent;
 }
+.tabbar a:active, .tabbar button:active { transform: scale(0.94); }
 .tabbar .icon { width: 22px; height: 22px; }
-.tabbar a[aria-current="page"] { color: var(--brand); }
+.tabbar a[aria-current="page"] { color: #3291ff; background: var(--tb-on); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabbar nav { background: var(--header-bg); }
+}
 
 /* ---------- أزرار وشارات ---------- */
 .btn {
@@ -574,7 +598,7 @@ body.theater .player-shell { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.82), var(
   .footer-about { grid-column: 1 / -1; }
 }
 @media (max-width: 860px) {
-  :root { --header-h: 60px; --tabbar-h: calc(64px + env(safe-area-inset-bottom)); }
+  :root { --header-h: 60px; --tabbar-h: calc(68px + env(safe-area-inset-bottom)); }
   .main-nav { display: none; }
   .tabbar { display: block; }
   .only-mobile { display: inline-grid !important; }
@@ -743,8 +767,6 @@ body[data-page="admin"] .tabbar { display: none; }
 /* ---------- عناصر الزجاج السائل (المكتبة الأصلية) ---------- */
 html, body { overflow-x: clip; }
 .lg-slot { display: contents; }
-.tabbar.is-glass { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 12px calc(10px + env(safe-area-inset-bottom)); }
-.tabbar.is-glass nav { display: block; height: auto; }
 .main-nav:has(> div) { margin-inline-start: 12px; }
 .steps { list-style: decimal; }
 .tabs.is-glass { background: none; border: 0; padding: 0; box-shadow: none; display: block; width: auto; }
