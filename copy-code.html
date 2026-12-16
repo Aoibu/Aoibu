@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>نسخ كود خادم أويبو</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; background: #060a17; color: #eef2ff; padding: 20px 16px 40px; }
+  main { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  p { margin: 0; color: #b3bddd; line-height: 1.8; }
+  button { font: inherit; font-size: 20px; font-weight: 700; padding: 18px; border-radius: 16px; border: 0; background: #2f6bff; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  #st { padding: 12px 14px; border-radius: 12px; background: #152043; font-weight: 600; }
+  #st.ok { background: #0f3d2a; color: #3ddc97; }
+  #st.bad { background: #43141c; color: #ff5a6a; }
+  textarea { width: 100%; height: 160px; box-sizing: border-box; direction: ltr; font: 12px/1.5 ui-monospace, monospace; background: #0f1730; color: #b3bddd; border: 1px solid #1b2853; border-radius: 12px; padding: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📋 نسخ كود «خادم أويبو»</h1>
+  <p>اضغط الزر الأزرق، وبعدها روح لـ Apps Script والصق بالملف الفاضي.</p>
+  <div id="st">لحظة… نجيب الكود</div>
+  <button id="copy" type="button" disabled>انسخ الكود كامل</button>
+  <p>بعد اللصق انزل لآخر الملف: لازم آخر سطر يكون <b>}</b> ورقم السطر تقريباً <b id="n">…</b></p>
+  <textarea id="code" readonly></textarea>
+</main>
+<script>
+(async function () {
+  const st = document.getElementById("st"), btn = document.getElementById("copy"), ta = document.getElementById("code");
+  let code = "";
+  try {
+    const r = await fetch("server/vote/Code.gs?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    code = await r.text();
+    if (!/function setup\(\)/.test(code)) throw new Error("ناقص");
+    const lines = code.split("\n").length;
+    ta.value = code;
+    document.getElementById("n").textContent = lines;
+    st.textContent = `الكود جاهز ✅ (${lines} سطر)`;
+    btn.disabled = false;
+  } catch (e) {
+    st.className = "bad"; st.textContent = "تعذّر جلب الكود — حدّث الصفحة";
+    return;
+  }
+  btn.addEventListener("click", async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(code); ok = true; } catch (e) {
+      ta.focus(); ta.select(); ta.setSelectionRange(0, code.length);
+      try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+    }
+    st.className = ok ? "ok" : "bad";
+    st.textContent = ok ? "تم النسخ ✅ — هسه روح لـ Apps Script والصق" : "ما انسخ تلقائياً — اضغط مطوّل داخل المربع تحت ← تحديد الكل ← نسخ";
+  });
+})();
+</script>
+</body>
+</html>
