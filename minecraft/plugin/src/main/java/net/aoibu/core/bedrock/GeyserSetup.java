@@ -46,8 +46,9 @@ public final class GeyserSetup {
         if (!g.isSet("config-version")) g.set("config-version", 12);
         try {
             file.getParentFile().mkdirs();
-            if (g.saveToString().equals(before)) return false;
-            g.save(file);
+            String text = g.saveToString();
+            if (text.equals(before)) return false;
+            write(plugin, file, text);
             plugin.getLogger().info("Bedrock: wrote " + file.getPath() + ". "
                     + "Bedrock: Geyser set to port " + port + " (TCP signaling), NetherNet UDP "
                     + (webrtc == 0 ? port : webrtc) + ", signaling " + mode + ", assisted joins on. Java port: " + javaPort);
@@ -58,6 +59,39 @@ public final class GeyserSetup {
             plugin.getLogger().warning("Bedrock: could not write Geyser's config: " + e.getMessage());
             return false;
         }
+    }
+
+    /** Saves the file, trying harder when the host made it read-only. */
+    private static void write(JavaPlugin plugin, File file, String text) throws java.io.IOException {
+        java.nio.file.Path path = file.toPath();
+        try {
+            java.nio.file.Files.writeString(path, text);
+            return;
+        } catch (java.io.IOException first) {
+            plugin.getLogger().warning("Bedrock: normal write failed (" + first + "), trying again");
+        }
+        try {
+            file.setWritable(true, false);
+            java.nio.file.Files.writeString(path, text);
+            return;
+        } catch (java.io.IOException ignored) {
+        }
+        java.nio.file.Path tmp = path.resolveSibling("config.yml.aoibu");
+        java.nio.file.Files.writeString(tmp, text);
+        try {
+            java.nio.file.Files.move(tmp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } catch (java.io.IOException e) {
+            java.nio.file.Files.deleteIfExists(path);
+            java.nio.file.Files.move(tmp, path);
+        }
+    }
+
+    /** What the file on disk says, to show in the console. */
+    private static String fileMode(File f) {
+        if (!f.exists()) return "file missing";
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+        return "mode in file: " + y.getString("bedrock.signaling.mode", "(none)") + ", port " + y.getInt("bedrock.port")
+                + ", writable " + f.canWrite();
     }
 
     private static String read(File f) {
@@ -125,6 +159,12 @@ public final class GeyserSetup {
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 plugin.getLogger().info("========== BEDROCK JOIN INFO ==========");
                 plugin.getLogger().info("Signaling mode: " + runningMode());
+                org.bukkit.plugin.Plugin g = Bukkit.getPluginManager().getPlugin("Geyser-Spigot");
+                if (g != null) {
+                    File f = new File(g.getDataFolder(), "config.yml");
+                    plugin.getLogger().info("Geyser config: " + f.getAbsolutePath());
+                    plugin.getLogger().info("  " + fileMode(f));
+                }
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "geyser nethernet advertised");
             }, delay);
         }
