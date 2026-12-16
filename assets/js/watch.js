@@ -116,13 +116,15 @@
           <div class="rating"><div class="stars" id="stars" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-rate="${n}" aria-label="${n} من 5">★</button>`).join("")}</div><span class="rating-avg" id="rating-avg" hidden></span><span class="rating-msg" id="rating-msg">شاركنا رأيك</span></div>
         </section>
 
-        <section class="panel" id="comments"><h2 class="panel-title">${icon("chat")} التعليقات</h2>
+        <section class="panel" id="comments"><div class="c-head"><h2 class="panel-title">${icon("chat")} التعليقات <span class="c-count" id="c-count"></span></h2></div>
           <form class="comment-form" id="comment-form">
             <div class="reply-status" id="reply-status"><span>الرد على <b id="reply-name"></b></span><button type="button" class="btn btn-sm btn-ghost" id="reply-cancel">${icon("close")} إلغاء</button></div>
             <input class="input" id="c-name" maxlength="40" placeholder="الاسم (اختياري)" autocomplete="nickname">
-            <textarea class="textarea" id="c-content" maxlength="1500" placeholder="اكتب تعليقك هنا… (تجنّب الحرق 🙏)" required></textarea>
+            <textarea class="textarea" id="c-content" maxlength="1500" placeholder="اكتب تعليقك هنا… وإذا بيه حرق فعّل «فيه حرق» تحت 🙏" required></textarea>
+            <label class="c-spoil"><input type="checkbox" id="c-spoiler"> <span>تعليقي فيه حرق 🤫 <small>— يتخفّى لحد ما أحد يضغط عليه. ولإخفاء كلمة بس: <b dir="ltr">||كلمة||</b></small></span></label>
             <div id="send-slot"><button class="btn btn-primary" type="submit">${icon("chat")} إرسال التعليق</button></div>
           </form>
+          <div class="seg c-sort" role="radiogroup" aria-label="ترتيب التعليقات" id="c-sort" hidden><button type="button" role="radio" data-sort="best">الأفضل</button><button type="button" role="radio" data-sort="new">الأحدث</button><button type="button" role="radio" data-sort="old">الأقدم</button></div>
           <div class="comment-list" id="comment-list"><div class="spinner" style="margin:20px auto"></div></div>
         </section>
       </div>
@@ -331,28 +333,76 @@
       renderComments(Array.isArray(data) ? data : []);
     } catch (e) { cList.innerHTML = `<p style="color:var(--text-3);text-align:center">تعذّر تحميل التعليقات حالياً.</p>`; }
   }
+  /* الحرق: التعليق كله يبدأ بـ «[حرق]»، أو جزء منه بين ||…|| */
+  const SPOIL = /^\s*\[حرق\]\s*/;
+  const ago = (d) => {
+    const m = Math.round((Date.now() - d) / 60e3);
+    if (m < 1) return "الآن";
+    if (m < 60) return `قبل ${m} د`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `قبل ${h} س`;
+    const dd = Math.round(h / 24);
+    if (dd < 7) return dd === 1 ? "أمس" : `قبل ${dd} أيام`;
+    return d.toLocaleDateString("ar", { year: "numeric", month: "short", day: "numeric" });
+  };
+  const bodyHTML = (text) => {
+    let t = String(text || "");
+    const full = SPOIL.test(t);
+    if (full) t = t.replace(SPOIL, "");
+    const inner = esc(t).replace(/\|\|([\s\S]+?)\|\|/g, (_, x) => `<span class="spoil" role="button" tabindex="0" title="اضغط حتى تشوف">${x}</span>`);
+    return full ? `<div class="spoil-box" role="button" tabindex="0"><span class="spoil-cover">${icon("eye")} فيه حرق — اضغط حتى تشوف</span><div class="spoil-text">${inner}</div></div>` : inner;
+  };
+  let cData = [], cSort = A.store.get("cSort", "best"), cShown = 8;
+  const score = (c) => (+c.likes || 0) * 2 + c.children.length + c.children.reduce((a, x) => a + (+x.likes || 0), 0) * 0.5;
+  const time = (c) => +new Date(c.timestamp) || 0;
   function renderComments(data) {
-    if (!data.length) { cList.innerHTML = `<p style="color:var(--text-3);text-align:center;padding:10px">لا توجد تعليقات بعد — كن أول من يعلّق! ✨</p>`; return; }
-    const map = {}; data.forEach((c) => { c.children = []; map[c.id] = c; });
-    const roots = [];
-    data.forEach((c) => (c.parent_id && map[c.parent_id] ? map[c.parent_id].children.push(c) : roots.push(c)));
-    roots.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-    cList.innerHTML = roots.map(commentHTML).join("");
+    if (data) {
+      const map = {}; data.forEach((c) => { c.children = []; map[c.id] = c; });
+      cData = [];
+      data.forEach((c) => (c.parent_id && map[c.parent_id] ? map[c.parent_id].children.push(c) : cData.push(c)));
+      $("#c-count").textContent = data.length ? `(${data.length})` : "";
+    }
+    const sortEl = $("#c-sort");
+    sortEl.hidden = cData.length < 3;
+    $$("[data-sort]", sortEl).forEach((b) => b.setAttribute("aria-checked", b.dataset.sort === cSort));
+    if (!cData.length) { cList.innerHTML = `<p style="color:var(--text-3);text-align:center;padding:10px">لا توجد تعليقات بعد — كن أول من يعلّق! ✨</p>`; return; }
+    const roots = cData.slice().sort(cSort === "old" ? (a, b) => time(a) - time(b) : cSort === "new" ? (a, b) => time(b) - time(a) : (a, b) => score(b) - score(a) || time(b) - time(a));
+    const top = cData.reduce((m, c) => ((+c.likes || 0) > (+(m && m.likes) || 0) ? c : m), null);
+    const topId = top && +top.likes >= 3 ? top.id : null;
+    cList.innerHTML = roots.slice(0, cShown).map((c) => commentHTML(c, topId)).join("") +
+      (roots.length > cShown ? `<button class="btn btn-sm btn-ghost c-more" type="button" data-more>${roots.length - cShown > 10 ? `عرض 10 تعليقات أخرى (باقي ${roots.length - cShown})` : `عرض باقي التعليقات (${roots.length - cShown})`}</button>` : "");
   }
-  function commentHTML(c) {
+  function commentHTML(c, topId, isReply) {
     const name = c.name || "متابع";
     const d = c.timestamp ? new Date(c.timestamp) : null;
-    return `<div class="comment"><span class="avatar">${esc(name.trim().charAt(0) || "؟")}</span>
-      <div class="comment-box"><div class="comment-head"><b>${esc(name)}</b>${d && !isNaN(d) ? `<time>${d.toLocaleDateString("ar", { year: "numeric", month: "short", day: "numeric" })}</time>` : ""}</div>
-      <div class="comment-body">${esc(c.content)}</div>
-      <div class="comment-actions"><button type="button" class="${liked[c.id] ? "liked" : ""}" data-like="${esc(c.id)}">${icon("heart")} <span>${+c.likes || 0}</span></button><button type="button" data-reply="${esc(c.id)}" data-name="${esc(name)}">${icon("reply")} رد</button></div></div>
-      ${c.children.length ? `<div class="comment-replies">${c.children.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)).map(commentHTML).join("")}</div>` : ""}</div>`;
+    const kids = c.children.slice().sort((a, b) => time(a) - time(b));
+    const hidden = kids.length > 2 ? kids.length - 1 : 0;
+    return `<div class="comment${c.id === topId ? " is-top" : ""}" data-cid="${esc(c.id)}"><span class="avatar">${esc(name.trim().charAt(0) || "؟")}</span>
+      <div class="comment-box">${c.id === topId ? `<span class="c-top">⭐ الأكثر إعجاباً</span>` : ""}<div class="comment-head"><b>${esc(name)}</b>${d && !isNaN(d) ? `<time datetime="${esc(d.toISOString())}" title="${esc(d.toLocaleString("ar"))}">${ago(d)}</time>` : ""}</div>
+      <div class="comment-body">${bodyHTML(c.content)}</div>
+      <div class="comment-actions"><button type="button" class="${liked[c.id] ? "liked" : ""}" data-like="${esc(c.id)}" aria-label="إعجاب">${icon("heart", liked[c.id] ? "fill" : "")} <span>${+c.likes || 0}</span></button><button type="button" data-reply="${esc(isReply ? c.parent_id : c.id)}" data-name="${esc(name)}">${icon("reply")} رد</button></div></div>
+      ${kids.length ? `<div class="comment-replies">${hidden ? `<button class="c-more-replies" type="button" data-replies>${icon("chat")} عرض ${hidden} ${hidden === 1 ? "رد" : hidden <= 10 ? "ردود" : "رد"}</button><div class="c-hidden" hidden>${kids.slice(0, hidden).map((x) => commentHTML(x, topId, true)).join("")}</div>${commentHTML(kids[hidden], topId, true)}` : kids.map((x) => commentHTML(x, topId, true)).join("")}</div>` : ""}</div>`;
   }
+  $("#c-sort").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sort]");
+    if (!b || b.dataset.sort === cSort) return;
+    cSort = b.dataset.sort; A.store.set("cSort", cSort); cShown = 8;
+    renderComments();
+  });
+  const reveal = (el) => { el.classList.add("is-open"); };
+  cList.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".spoil, .spoil-box")) { e.preventDefault(); reveal(e.target); } });
   cList.addEventListener("click", (e) => {
+    const sp = e.target.closest(".spoil:not(.is-open), .spoil-box:not(.is-open)");
+    if (sp) { reveal(sp); return; }
+    if (e.target.closest("[data-more]")) { cShown += 10; renderComments(); return; }
+    const mr = e.target.closest("[data-replies]");
+    if (mr) { mr.nextElementSibling.hidden = false; mr.remove(); return; }
     const like = e.target.closest("[data-like]");
     if (like) {
       const cid = like.dataset.like; if (liked[cid]) return;
-      const span = $("span", like); span.textContent = +span.textContent + 1; like.classList.add("liked");
+      const span = $("span", like); span.textContent = +span.textContent + 1; like.classList.add("liked", "pop");
+      like.querySelector(".icon").classList.add("fill");
+      const cc = cData.concat(...cData.map((x) => x.children)).find((x) => String(x.id) === cid); if (cc) cc.likes = (+cc.likes || 0) + 1;
       liked[cid] = 1; A.store.set("liked", liked);
       const fd = new FormData(); fd.append("action", "like"); fd.append("id", cid);
       fetch(ep.comments, { method: "POST", body: fd }).catch(() => {});
@@ -367,10 +417,11 @@
     if (!content) { $("#c-content").focus(); A.toast("اكتب تعليقك أولاً"); throw new Error("empty"); }
     A.store.set("name", nameEl.value.trim());
     const fd = new FormData();
-    fd.append("action", "add_comment"); fd.append("episode", item.id); fd.append("name", nameEl.value.trim()); fd.append("content", content); fd.append("parent_id", parentId);
+    const spoiler = $("#c-spoiler").checked && !SPOIL.test(content);
+    fd.append("action", "add_comment"); fd.append("episode", item.id); fd.append("name", nameEl.value.trim()); fd.append("content", spoiler ? "[حرق] " + content : content); fd.append("parent_id", parentId);
     const r = await fetch(ep.comments, { method: "POST", body: fd }); const d = await r.json();
     if (d.result !== "success") throw new Error("failed");
-    $("#c-content").value = ""; parentId = ""; $("#reply-status").classList.remove("show");
+    $("#c-content").value = ""; $("#c-spoiler").checked = false; parentId = ""; $("#reply-status").classList.remove("show");
     fetchComments();
   }
   form.addEventListener("submit", async (e) => {

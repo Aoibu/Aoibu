@@ -537,6 +537,32 @@ body.theater .player-shell { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.82), var(
 .comment-actions button.liked { color: var(--accent); }
 .comment-actions .icon { width: 16px; height: 16px; }
 .comment-replies { grid-column: 2; display: grid; gap: 12px; padding-inline-start: 12px; border-inline-start: 2px solid var(--line-strong); }
+.c-head { margin-bottom: 14px; }
+.c-sort { margin-top: 18px; }
+.c-sort[hidden] { display: none; }
+.c-head .panel-title { margin-bottom: 0; }
+.c-count { color: var(--text-3); font-size: 0.8em; font-weight: 500; }
+.c-spoil { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text-2); cursor: pointer; line-height: 1.6; }
+.c-spoil input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--brand); flex: none; }
+.c-spoil small { color: var(--text-3); font-size: 12px; }
+.spoil { background: var(--text-3); color: transparent; border-radius: 4px; padding: 0 3px; cursor: pointer; transition: background 0.25s, color 0.25s; user-select: none; }
+.spoil.is-open { background: var(--brand-soft); color: inherit; user-select: auto; cursor: auto; }
+.spoil-box { position: relative; cursor: pointer; border-radius: 10px; min-height: 40px; }
+.spoil-box .spoil-text { filter: blur(7px); opacity: 0.6; transition: filter 0.3s, opacity 0.3s; user-select: none; }
+.spoil-cover { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--surface-3) 70%, transparent); border: 1px dashed var(--line-strong); border-radius: 10px; }
+.spoil-cover .icon { width: 16px; height: 16px; }
+.spoil-box.is-open { cursor: auto; }
+.spoil-box.is-open .spoil-text { filter: none; opacity: 1; user-select: auto; }
+.spoil-box.is-open .spoil-cover { display: none; }
+.comment.is-top > .comment-box { border-color: color-mix(in srgb, var(--gold, #f2c14e) 55%, transparent); }
+.c-top { display: inline-block; font-size: 11.5px; font-weight: 700; color: var(--gold, #f2c14e); margin-bottom: 4px; }
+.c-more { justify-self: center; }
+.c-more-replies { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--brand); font-weight: 600; }
+.c-more-replies .icon { width: 15px; height: 15px; }
+.c-hidden { display: grid; gap: 12px; }
+.c-hidden[hidden] { display: none; }
+.comment-actions button.pop .icon { animation: c-pop 0.4s var(--ease); }
+@keyframes c-pop { 40% { transform: scale(1.45); } }
 
 /* ---------- قارئ المانجا ---------- */
 .reader-shell { border-radius: var(--radius-l); overflow: hidden; border: 1px solid var(--line); background: #000; box-shadow: var(--shadow-2); }
