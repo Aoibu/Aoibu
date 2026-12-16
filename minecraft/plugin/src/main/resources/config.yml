@@ -51,6 +51,8 @@ bedrock:
   # hybrid = direct joins + the external signaling service (works even when UDP is closed).
   signaling: hybrid
   transport: nethernet
+  # Detailed NetherNet logs in the console, to find why Bedrock players cannot join.
+  debug: true
 
 login:
   enabled: auto

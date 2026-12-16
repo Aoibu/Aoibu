@@ -43,6 +43,7 @@ public final class GeyserSetup {
         g.set("bedrock.signaling.stun-discovery", true);
         g.set("advanced.nxs.assisted-joins", true);
         g.set("advanced.nxs.connection-checks", true);
+        g.set("advanced.bedrock.nethernet-debug", own.getBoolean("bedrock.debug", true));
         if (!g.isSet("java.auth-type")) g.set("java.auth-type", "floodgate");
         if (!g.isSet("config-version")) g.set("config-version", 12);
         try {
