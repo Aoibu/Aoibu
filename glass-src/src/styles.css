@@ -6,7 +6,7 @@
 @source "./components/liquid-glass";
 @source "./main.tsx";
 /* Classes the site's pages pass in (className): compiled here so they exist. */
-@source inline("w-full w-10 !px-0 min-w-64 !justify-start !flex-1 !flex-col !gap-0.5 !px-1 !text-[11px] !text-[#3291FF] bg-[#2f6bff] bg-[#e5115f] bg-neutral-900 text-white w-44 w-52 w-56 w-64 sm:w-72 !text-[#3ddc97] w-full p-0 p-4 p-5 sm:p-6 rounded-[22px] rounded-[26px] rounded-[30px] bg-[#f2c14e] text-[#14123a] bg-[#5b4bff] text-[#ffe29a]");
+@source inline("w-full w-10 !px-0 min-w-64 !justify-start !flex-1 !flex-col !gap-0.5 !px-1 !text-[11px] !text-[#3291FF] bg-[#2f6bff] bg-[#e5115f] bg-neutral-900 text-white w-44 w-52 w-56 w-64 sm:w-72 !text-[#3ddc97] !text-[#ff5a7a] !text-[#f2c14e] w-full p-0 p-4 p-5 sm:p-6 rounded-[22px] rounded-[26px] rounded-[30px] bg-[#f2c14e] text-[#14123a] bg-[#5b4bff] text-[#ffe29a]");
 
 /* `dark:` follows <html data-theme="dark">, exactly as on the library's own site. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));

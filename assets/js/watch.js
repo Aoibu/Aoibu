@@ -50,6 +50,8 @@
   const servers = item._servers;
   const prefer = A.store.get("srv", ""); // يُحفظ فقط عند اختيار المشاهد لسيرفر بنفسه
   let current = Math.max(0, servers.findIndex((s) => s.name === prefer));
+  /* سيرفر أويبو فشل على هذا الجهاز خلال آخر 12 ساعة؟ نبدأ بالسيرفر الثاني مباشرة */
+  if (!prefer && servers[current] && servers[current].direct && servers.length > 1 && Date.now() - A.store.get("srvFail", 0) < 12 * 3600e3) current = servers.findIndex((s) => !s.direct) >= 0 ? servers.findIndex((s) => !s.direct) : current;
   const credits = item.credits === "default" ? site.defaultCredits || [] : Array.isArray(item.credits) ? item.credits : [];
   const team = site.team || {};
   const meta = !isMovie ? (A.TYPES[item.type] || A.TYPES.filler) : null;
@@ -62,7 +64,7 @@
         <div class="player-shell" id="player-shell">
           <div class="player" id="player">
             ${servers.length ? `<button class="player-cover" id="player-cover" type="button" aria-label="تشغيل ${esc(label)}">
-              ${item.poster ? `<img src="${esc(item.poster)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+              ${item.poster ? `<img src="${esc(item.poster)}"${item._thumb ? ` srcset="${esc(item._thumb.m)} 720w, ${esc(item.poster)} 1280w" sizes="(max-width: 1024px) 100vw, 860px"` : ""} alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
               <span class="pc-inner"><span class="play-circle">${icon("play", "fill")}</span><span class="pc-hint">اضغط للتشغيل • ${esc(servers[current].name)}</span></span>
             </button>` : `<div class="player-cover" style="cursor:default"><span class="pc-inner"><span class="pc-hint">لا يوجد سيرفر مشاهدة — استخدم روابط التحميل بالأسفل</span></span></div>`}
           </div>
@@ -78,6 +80,8 @@
           </div>` : ""}
           <span class="spacer hide-mobile"></span>
           <div class="lg-row" id="actions-slot"><button class="btn btn-sm" type="button" id="watched-btn" aria-pressed="false">${icon("check")}<span class="btn-label">تمت المشاهدة</span></button>
+          <button class="btn btn-sm icon-only" type="button" id="fav-btn" aria-pressed="false" title="المفضلة" aria-label="إضافة للمفضلة">${icon("heart")}<span class="btn-label">المفضلة</span></button>
+          <button class="btn btn-sm icon-only" type="button" id="later-btn" aria-pressed="false" title="شاهدها لاحقاً" aria-label="شاهدها لاحقاً">${icon("bookmark")}<span class="btn-label">لاحقاً</span></button>
           <button class="btn btn-sm hide-mobile" type="button" id="theater-btn">${icon("theater")}<span class="btn-label">وضع السينما</span></button>
           <button class="btn btn-sm icon-only" type="button" id="share-btn" title="مشاركة" aria-label="مشاركة">${icon("share")}<span class="btn-label">مشاركة</span></button>
           <button class="btn btn-sm icon-only" type="button" id="report-btn" title="إبلاغ عن مشكلة" aria-label="إبلاغ عن مشكلة">${icon("flag")}<span class="btn-label">إبلاغ</span></button></div>
@@ -109,7 +113,7 @@
         </div></section>` : ""}
 
         <section class="panel"><h2 class="panel-title">${icon("star")} قيّم ${kindWord}</h2>
-          <div class="rating"><div class="stars" id="stars" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-rate="${n}" aria-label="${n} من 5">★</button>`).join("")}</div><span class="rating-msg" id="rating-msg">شاركنا رأيك</span></div>
+          <div class="rating"><div class="stars" id="stars" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-rate="${n}" aria-label="${n} من 5">★</button>`).join("")}</div><span class="rating-avg" id="rating-avg" hidden></span><span class="rating-msg" id="rating-msg">شاركنا رأيك</span></div>
         </section>
 
         <section class="panel" id="comments"><h2 class="panel-title">${icon("chat")} التعليقات</h2>
@@ -167,14 +171,21 @@
         src: s.url, poster: item.poster, id: `${item.kind}:${item.id}`, title: item._title, badge: label, autoplay: opts.autoplay !== false,
         next: next ? { title: `${kindWord} ${isMovie ? "التالي" : "التالية"}: ${next._title}`, url: next._url } : null,
         onWatched: () => { if (!A.history.isWatched(item.kind, item.id)) setWatched(true, true); },
-        onError: servers.length > 1 ? () => { const n = (i + 1) % servers.length; A.toast(`تم التحويل إلى ${servers[n].name}`); load(n); } : null,
+        onPlay: () => { A.view(item.kind, item.id); A.store.set("srvFail", 0); },
+        autoFallback: servers.length > 1,
+        onError: servers.length > 1 ? (auto) => {
+          const n = (i + 1) % servers.length;
+          if (auto) { A.store.set("srvFail", Date.now()); A.toast(`${s.name} ما اشتغل على جهازك — حوّلناك تلقائياً إلى ${servers[n].name}`, "info"); }
+          else A.toast(`تم التحويل إلى ${servers[n].name}`);
+          load(n, { autoplay: true });
+        } : null,
       });
       if (opts.focus !== false) own.el.focus({ preventScroll: true });
       return;
     }
     player.innerHTML = `<div class="player-loading"><div class="spinner"></div></div><iframe src="${esc(s.url)}" title="${esc(label)} — ${esc(s.name)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe>`;
     const media = $("iframe", player);
-    media.addEventListener("load", () => { const l = $(".player-loading", player); if (l) l.remove(); }, { once: true });
+    media.addEventListener("load", () => { const l = $(".player-loading", player); if (l) l.remove(); A.view(item.kind, item.id); }, { once: true });
     setTimeout(() => { const l = $(".player-loading", player); if (l) l.remove(); }, 8000);
     if (!A.history.isWatched(item.kind, item.id)) setWatched(true, true);
   }
@@ -199,6 +210,29 @@
   }
   setWatched(A.history.isWatched(item.kind, item.id), true);
   wBtn.addEventListener("click", () => setWatched(wBtn.getAttribute("aria-pressed") !== "true"));
+  /* المفضلة و«شاهدها لاحقاً» */
+  const LIST_UI = {
+    fav: { btn: "#fav-btn", on: "بالمفضلة ❤️", off: "المفضلة", added: "أُضيفت للمفضلة ❤️", removed: "أُزيلت من المفضلة", color: "#ff5a7a" },
+    later: { btn: "#later-btn", on: "بقائمة لاحقاً", off: "لاحقاً", added: "أُضيفت لقائمة «شاهدها لاحقاً» 🔖", removed: "أُزيلت من «لاحقاً»", color: "#f2c14e" },
+  };
+  function paintList(name) {
+    const u = LIST_UI[name], on = A.lists.has(name, item.kind, item.id), b = $(u.btn);
+    b.setAttribute("aria-pressed", String(on));
+    b.style.color = on ? u.color : ""; b.style.borderColor = on ? u.color : "";
+    $(".btn-label", b).textContent = on ? u.on : u.off;
+  }
+  function toggleList(name) {
+    const on = A.lists.toggle(name, item.kind, item.id);
+    paintList(name);
+    if (g.actions) g.actions.update({ items: actionItems() });
+    A.toast(on ? LIST_UI[name].added : LIST_UI[name].removed, on ? "success" : undefined);
+  }
+  ["fav", "later"].forEach((n) => { paintList(n); $(LIST_UI[n].btn).addEventListener("click", () => toggleList(n)); });
+  window.addEventListener("aoibu:data", (e) => {
+    if (e.detail && e.detail.from !== "sync") return;
+    ["fav", "later"].forEach(paintList);
+    setWatched(A.history.isWatched(item.kind, item.id), true);
+  });
   const toggleTheater = () => { document.body.classList.toggle("theater"); $("#player-shell").scrollIntoView({ behavior: "smooth", block: "center" }); };
   const doShare = () => A.share(`المحقق كونان ${label}: ${item._title}`);
   const doReport = () => {
@@ -213,6 +247,7 @@
     const w = A.history.isWatched(item.kind, item.id);
     return [
       { icon: icon("check"), reveal: w ? "شاهدتها ✓" : "تمت المشاهدة", pressed: w, className: w ? "!text-[#3ddc97]" : "", onClick: () => setWatched(!A.history.isWatched(item.kind, item.id)) },
+      ...["fav", "later"].map((n) => { const on = A.lists.has(n, item.kind, item.id); return { icon: icon(n === "fav" ? "heart" : "bookmark"), reveal: on ? LIST_UI[n].on : LIST_UI[n].off, pressed: on, className: on ? `!text-[${LIST_UI[n].color}]` : "", onClick: () => toggleList(n) }; }),
       ...(A.narrow(860) ? [] : [{ icon: icon("theater"), reveal: "وضع السينما", onClick: toggleTheater }]),
       { icon: icon("share"), reveal: "مشاركة", onClick: doShare },
       { icon: icon("flag"), reveal: "إبلاغ عن مشكلة", onClick: doReport },
@@ -239,22 +274,47 @@
 
   /* ---------- التقييم ---------- */
   const ep = site.endpoints || {};
-  const rated = A.store.get("rated", {});
-  const stars = $$("#stars button"), msg = $("#rating-msg");
+  const stars = $$("#stars button"), msg = $("#rating-msg"), avgEl = $("#rating-avg");
   const paint = (n) => stars.forEach((s, i) => s.classList.toggle("on", i < n));
-  if (rated[item.id]) { paint(rated[item.id]); msg.textContent = `قيّمتها ${rated[item.id]}/5 — شكراً لك!`; }
+  let mine = A.ratings.mine(item.kind, item.id);
+  const newSystem = A.apiReady();
+  function showAvg(r) {
+    if (!avgEl) return;
+    if (!r || !r[1]) { avgEl.hidden = true; return; }
+    avgEl.hidden = false;
+    avgEl.innerHTML = `<b>${(r[0] / r[1]).toFixed(1)}</b><span class="st">★</span><small>${r[1]} ${r[1] === 1 ? "تقييم" : r[1] <= 10 ? "تقييمات" : "تقييم"}</small>`;
+  }
+  const mineText = (n) => `تقييمك: ${n}/5 — تقدر تغيّره بأي وقت`;
+  if (mine) { paint(mine); msg.textContent = newSystem ? mineText(mine) : `قيّمتها ${mine}/5 — شكراً لك!`; }
+  if (newSystem) A.ratings.all().then((m) => showAvg(m[item.kind + ":" + item.id]));
   stars.forEach((s) => {
-    s.addEventListener("mouseenter", () => !rated[item.id] && paint(+s.dataset.rate));
+    s.addEventListener("mouseenter", () => paint(+s.dataset.rate));
     s.addEventListener("click", async () => {
-      if (rated[item.id]) return A.toast("سبق وقيّمت هذه الحلقة");
-      const n = +s.dataset.rate; paint(n); msg.textContent = `جاري إرسال تقييمك (${n}/5)…`;
+      const n = +s.dataset.rate;
+      if (n === mine) return A.toast(`تقييمك ${n}/5 مسجّل ✓`);
+      paint(n); msg.textContent = `جاري إرسال تقييمك (${n}/5)…`; msg.style.color = "";
       try {
-        if (ep.rating) await fetch(`${ep.rating}?episode=${encodeURIComponent(item.id)}&rating=${n}`, { method: "POST", mode: "no-cors" });
-        rated[item.id] = n; A.store.set("rated", rated); msg.textContent = `تم تسجيل تقييمك (${n}/5) — شكراً!`; msg.style.color = "var(--c-success)";
-      } catch (e) { msg.textContent = "تعذّر الإرسال، حاول لاحقاً"; msg.style.color = "var(--c-danger)"; }
+        if (newSystem) {
+          try {
+            const r = await A.ratings.rate(item.kind, item.id, n);
+            showAvg([r.sum, r.count]);
+          } catch (err) {
+            if (err.message !== "old-server") throw err;
+            if (ep.rating) await fetch(`${ep.rating}?episode=${encodeURIComponent(item.id)}&rating=${n}`, { method: "POST", mode: "no-cors" });
+            const r2 = A.store.get("rated", {}); r2[item.kind + ":" + item.id] = n; A.store.set("rated", r2);
+          }
+        } else {
+          if (mine) return A.toast("سبق وقيّمت هذه الحلقة");
+          if (ep.rating) await fetch(`${ep.rating}?episode=${encodeURIComponent(item.id)}&rating=${n}`, { method: "POST", mode: "no-cors" });
+          const r2 = A.store.get("rated", {}); r2[item.kind + ":" + item.id] = n; A.store.set("rated", r2);
+        }
+        mine = n;
+        msg.textContent = mineText(n) ; msg.style.color = "var(--c-success)";
+        A.toast(`شكراً! قيّمتها ${n}/5 ⭐`, "success");
+      } catch (e) { paint(mine); msg.textContent = "تعذّر الإرسال، حاول لاحقاً"; msg.style.color = "var(--c-danger)"; }
     });
   });
-  $("#stars").addEventListener("mouseleave", () => paint(rated[item.id] || 0));
+  $("#stars").addEventListener("mouseleave", () => paint(mine || 0));
 
   /* ---------- التعليقات ---------- */
   const cList = $("#comment-list"), form = $("#comment-form");

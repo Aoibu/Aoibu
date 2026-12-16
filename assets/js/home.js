@@ -16,7 +16,7 @@
   if (featured) {
     const isEp = featured.kind === "episode";
     hero.innerHTML = `
-      <div class="hero-bg">${featured.poster ? `<img src="${esc(featured.poster)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>
+      <div class="hero-bg">${featured.poster ? `<img src="${esc(A.thumbSrc(featured, "s"))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>
       <div class="container">
         <div>
           <div class="hero-eyebrow"><span class="live"></span>${isEp ? "أحدث حلقة مترجمة" : "مميز الآن"}${A.isNew(featured.date) ? '<span class="badge badge-new">جديد</span>' : ""}</div>
@@ -34,7 +34,7 @@
           </div>
         </div>
         <a class="hero-poster" href="${featured._url}" aria-label="شاهد ${esc(featured._title)}">
-          ${featured.poster ? `<img src="${esc(featured.poster)}" alt="${esc(featured._title)}" referrerpolicy="no-referrer" fetchpriority="high">` : ""}
+          ${featured.poster ? `<img src="${esc(featured.poster)}"${featured._thumb ? ` srcset="${esc(featured._thumb.m)} 720w, ${esc(featured.poster)} 1280w" sizes="(max-width: 900px) 92vw, 640px"` : ""} alt="${esc(featured._title)}" referrerpolicy="no-referrer" fetchpriority="high">` : ""}
           <span class="play-ring"><span class="play-circle">${icon("play", "fill")}</span></span>
         </a>
       </div>`;
@@ -51,30 +51,97 @@
   }
 
   /* ---------- الشرائط الأفقية ---------- */
-  function rail(id, title, subtitle, items, moreHref) {
+  function rail(id, title, subtitle, items, moreHref, wrap) {
     if (!items.length) return "";
     return `<section class="section" id="${id}"><div class="container">
       <div class="section-head"><div><h2>${title}</h2>${subtitle ? `<p>${subtitle}</p>` : ""}</div>
         <div class="rail-nav hide-mobile" data-rail-nav="${id}"><button class="icon-btn" data-rail="${id}" data-dir="1" aria-label="السابق">${icon("prev")}</button><button class="icon-btn" data-rail="${id}" data-dir="-1" aria-label="التالي">${icon("next")}</button></div>
         ${moreHref ? `<a class="link-more m" href="${moreHref}">عرض الكل ${icon("next")}</a>` : ""}
       </div>
-      <div class="rail"><div class="rail-track">${items.map(A.card).join("")}</div></div>
+      <div class="rail"><div class="rail-track">${items.map(wrap || A.card).join("")}</div></div>
     </div></section>`;
   }
-  const hist = A.history.list().map((h) => all.find((x) => x.kind === h.kind && x.id === h.id)).filter(Boolean).slice(0, 12);
-  const latest = all.slice().sort(A.byDateDesc).slice(0, 14);
-  $("#rails").innerHTML =
-    rail("continue", "تابع من حيث توقفت", "آخر ما شاهدته على هذا الجهاز", hist) +
-    rail("latest", "أحدث الإضافات", "آخر ما أضافه فريق اويبو", latest, "./?tab=episodes&sort=added#library");
+  const byKey = new Map(all.map((x) => [x.kind + ":" + x.id, x]));
   const scrollRail = (id, dir) => { const track = $(`#${id} .rail-track`); track.scrollBy({ left: track.clientWidth * 0.85 * dir, behavior: "smooth" }); };
-  $$("[data-rail]").forEach((b) => b.addEventListener("click", () => scrollRail(b.dataset.rail, b.dataset.dir === "1" ? 1 : -1)));
-  A.glass((LG) => $$("[data-rail-nav]").forEach((nav) => {
-    const id = nav.dataset.railNav;
-    LG.group(nav, { ariaLabel: "تمرير القائمة", material: "clear", size: "md", items: [
-      { icon: icon("prev"), ariaLabel: "السابق", onClick: () => scrollRail(id, 1) },
-      { icon: icon("next"), ariaLabel: "التالي", onClick: () => scrollRail(id, -1) },
-    ] });
-  }));
+  function wireRails(scope) {
+    $$("[data-rail]", scope).forEach((b) => b.addEventListener("click", () => scrollRail(b.dataset.rail, b.dataset.dir === "1" ? 1 : -1)));
+    A.glass((LG) => $$("[data-rail-nav]", scope).forEach((nav) => {
+      const id = nav.dataset.railNav;
+      LG.group(nav, { ariaLabel: "تمرير القائمة", material: "clear", size: "md", items: [
+        { icon: icon("prev"), ariaLabel: "السابق", onClick: () => scrollRail(id, 1) },
+        { icon: icon("next"), ariaLabel: "التالي", onClick: () => scrollRail(id, -1) },
+      ] });
+    }));
+  }
+  function renderRails() {
+    const seen = new Set();
+    const hist = A.history.list().map((h) => byKey.get(h.kind + ":" + h.id)).filter((x) => x && !seen.has(x) && seen.add(x)).slice(0, 12);
+    const fromList = (n) => A.lists.items(n).map((w) => byKey.get(w.key)).filter(Boolean).slice(0, 14);
+    const latest = all.slice().sort(A.byDateDesc).slice(0, 14);
+    $("#rails").innerHTML =
+      rail("continue", "تابع من حيث توقفت", "آخر ما شاهدته", hist, hist.length > 4 ? "me.html?tab=continue" : "") +
+      rail("favs", `${icon("heart", "fill")} مفضلتك`, "", fromList("fav"), "me.html?tab=fav") +
+      rail("later", `${icon("bookmark")} شاهدها لاحقاً`, "", fromList("later"), "me.html?tab=later") +
+      rail("latest", "أحدث الإضافات", "آخر ما أضافه فريق اويبو", latest, "./?tab=episodes&sort=added#library") +
+      `<div id="top-rated"></div>`;
+    wireRails($("#rails"));
+    renderTopRated();
+  }
+
+  /* الأعلى تقييماً: متوسط «مرجّح» حتى ما تتصدر حلقة عندها تقييم واحد 5/5 */
+  let ratingsMap = null;
+  async function renderTopRated() {
+    if (!A.apiReady()) return;
+    if (!ratingsMap) ratingsMap = await A.ratings.all().catch(() => ({}));
+    const rows = Object.entries(ratingsMap || {}).filter(([k, r]) => byKey.has(k) && Array.isArray(r) && r[1] >= 3);
+    if (rows.length < 4) return;
+    const tot = rows.reduce((a, [, r]) => [a[0] + r[0], a[1] + r[1]], [0, 0]);
+    const m = tot[0] / tot[1], C = 3;
+    const top = rows.map(([k, r]) => ({ it: byKey.get(k), avg: r[0] / r[1], n: r[1], score: (C * m + r[0]) / (C + r[1]) }))
+      .sort((a, b) => b.score - a.score || b.n - a.n).slice(0, 14);
+    const box = $("#top-rated");
+    if (!box) return;
+    const avgOf = new Map(top.map((t) => [t.it, t]));
+    box.innerHTML = rail("toprated", `${icon("star", "fill")} الأعلى تقييماً`, "حسب تقييمات المشاهدين", top.map((t) => t.it), "", (it) => {
+      const t = avgOf.get(it);
+      return `<div class="me-item">${A.card(it)}<span class="me-note">★ ${t.avg.toFixed(1)} <small>(${t.n})</small></span></div>`;
+    });
+    wireRails(box);
+    A.reveal(box);
+  }
+  renderRails();
+  window.addEventListener("aoibu:data", (e) => {
+    const f = e.detail && e.detail.from;
+    if (f === "sync" || f === "fav" || f === "later") { renderRails(); A.reveal($("#rails")); }
+  });
+
+  /* ---------- تنبيه الإشعارات (مرة وحدة، وتقدر تسكّره) ---------- */
+  (async () => {
+    const off = A.store.get("nudgeOff", 0);
+    if (off && Date.now() - off < 45 * 864e5) return;
+    if (A.history.list().length < 2) return; // بس للي رجعوا للموقع أكثر من مرة
+    const si = await A.serverInfo().catch(() => null);
+    if (!si || !si.vapid) return; // الخادم ما محدّث بعد
+    const st = await A.push.state().catch(() => "unsupported");
+    if (st !== "off" && st !== "install") return;
+    const box = document.createElement("div");
+    box.className = "container section";
+    box.style.paddingBottom = "0";
+    box.innerHTML = `<div class="nudge reveal">${icon("bell")}<div><b>${st === "install" ? "تريد إشعار أول ما تنزل حلقة جديدة؟" : "خلّي أويبو يبلغك بالحلقات الجديدة 🔔"}</b><small>${st === "install" ? "أضف الموقع للشاشة الرئيسية وفعّل الإشعارات من «مكتبتي»" : "إشعار وحدة بس لما تنزل حلقة أو فيلم أو فصل — بدون إزعاج"}</small></div>
+      ${st === "install" ? `<a class="btn btn-sm btn-primary" href="me.html#notify">الطريقة</a>` : `<button class="btn btn-sm btn-primary" type="button" data-nudge="on">فعّل</button>`}
+      <button class="icon-btn" type="button" data-nudge="x" aria-label="إغلاق">${icon("close")}</button></div>`;
+    $("#rails").before(box);
+    A.reveal(box);
+    const hide = () => { A.store.set("nudgeOff", Date.now()); box.hidden = true; };
+    box.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-nudge]");
+      if (!b) return;
+      if (b.dataset.nudge === "x") return hide();
+      b.disabled = true;
+      try { await A.push.enable(); A.toast("تم تفعيل الإشعارات 🔔", "success"); box.hidden = true; }
+      catch (err) { A.toast(err.message === "denied" ? "ما سمحت بالإشعارات — تقدر تفعّلها بعدين من «مكتبتي»" : "تعذّر التفعيل حالياً — جرّب من صفحة «مكتبتي»", "warning"); hide(); }
+    });
+  })();
 
   /* ---------- المكتبة ---------- */
   const TABS = {

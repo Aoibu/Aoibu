@@ -1,0 +1,104 @@
+{
+ "items": [
+  {
+   "k": "episode:1223",
+   "kind": "episode",
+   "id": "1223",
+   "label": "الحلقة 1223",
+   "title": "جريمة قتل في جزيرة ميسوهيتو - الوقوع!",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1223",
+   "image": "https://aoibu.github.io/Aoibu/assets/thumbs/episode-1223-720.webp?v=4045f850",
+   "date": "2026-12-13"
+  },
+  {
+   "k": "episode:1222",
+   "kind": "episode",
+   "id": "1222",
+   "label": "الحلقة 1222",
+   "title": "لغز خزانة الكتب النادرة",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1222",
+   "image": "https://aoibu.github.io/Aoibu/assets/thumbs/episode-1222-720.webp?v=0a5956b7",
+   "date": "2026-12-06"
+  },
+  {
+   "k": "movie:M29",
+   "kind": "movie",
+   "id": "M29",
+   "label": "الفيلم 29",
+   "title": "ملاك الطريق السريع الساقط",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=M29",
+   "image": "https://aoibu.github.io/Aoibu/assets/thumbs/movie-M29-720.webp?v=4d1431e8",
+   "date": "2026-11-27"
+  },
+  {
+   "k": "episode:1221",
+   "kind": "episode",
+   "id": "1221",
+   "label": "الحلقة 1221",
+   "title": "غموض إجتماع الفتيات 5 - الجزء الثاني",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1221",
+   "image": "https://aoibu.github.io/Aoibu/assets/thumbs/episode-1221-720.webp?v=e2ff7d57",
+   "date": "2026-11-22"
+  },
+  {
+   "k": "episode:1220",
+   "kind": "episode",
+   "id": "1220",
+   "label": "الحلقة 1220",
+   "title": "غموض إجتماع الفتيات 5 - الجزء الأول",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1220",
+   "image": "https://aoibu.github.io/Aoibu/assets/thumbs/episode-1220-720.webp?v=d8c915b3",
+   "date": "2026-11-15"
+  },
+  {
+   "k": "episode:1219",
+   "kind": "episode",
+   "id": "1219",
+   "label": "الحلقة 1219",
+   "title": "مقهى كثير الرفض",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1219",
+   "image": "",
+   "date": "2026-11-09"
+  },
+  {
+   "k": "episode:1218",
+   "kind": "episode",
+   "id": "1218",
+   "label": "الحلقة 1218",
+   "title": "تحقیق ممتاز! بمساعدة حيوان ظريف",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1218",
+   "image": "",
+   "date": "2026-11-01"
+  },
+  {
+   "k": "episode:1217",
+   "kind": "episode",
+   "id": "1217",
+   "label": "الحلقة 1217",
+   "title": "اليد التي تدفع الظهر",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1217",
+   "image": "",
+   "date": "2026-10-18"
+  },
+  {
+   "k": "episode:1216",
+   "kind": "episode",
+   "id": "1216",
+   "label": "الحلقة 1216",
+   "title": "العرض الأخير القرمزي - العرض الأخير",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1216",
+   "image": "",
+   "date": "2026-10-11"
+  },
+  {
+   "k": "episode:1215",
+   "kind": "episode",
+   "id": "1215",
+   "label": "الحلقة 1215",
+   "title": "العرض الأخير القرمزي - العرض قبل الأخير",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1215",
+   "image": "",
+   "date": "2026-10-04"
+  }
+ ]
+}

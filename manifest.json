@@ -19,6 +19,7 @@
   "shortcuts": [
     { "name": "الحلقات", "url": "./?tab=episodes#library" },
     { "name": "الأفلام", "url": "./?tab=movies#library" },
-    { "name": "المانجا", "url": "./?tab=manga#library" }
+    { "name": "المانجا", "url": "./?tab=manga#library" },
+    { "name": "مكتبتي", "url": "./me.html" }
   ]
 }

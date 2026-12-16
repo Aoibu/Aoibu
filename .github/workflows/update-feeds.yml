@@ -1,16 +1,19 @@
-name: فحص البيانات وتحديث sitemap و RSS
+name: فحص البيانات وتحديث sitemap و RSS والصور المصغّرة والإشعارات
 
-# يعمل تلقائياً كلما عدّلت أي ملف داخل مجلد data/
+# يعمل تلقائياً كلما عدّلت أي ملف داخل مجلد data/ (مثلاً لما تنشر حلقة من لوحة النشر)
 on:
   push:
     branches: [main]
     paths:
       - "data/**"
+      - "assets/posters/**"
       - "scripts/build-feeds.mjs"
+      - "scripts/build_assets.py"
   workflow_dispatch:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: feeds
@@ -19,6 +22,7 @@ concurrency:
 jobs:
   feeds:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
 
@@ -26,17 +30,66 @@ jobs:
         with:
           node-version: 20
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: فحص ملفات JSON وتوليد الخرائط
         run: node scripts/build-feeds.mjs
 
-      - name: حفظ التغييرات (إن وجدت)
+      - name: صور مصغّرة للبوسترات + قائمة آخر الإضافات
         run: |
-          if git diff --quiet -- sitemap.xml rss.xml; then
+          pip install -q pillow
+          python3 scripts/build_assets.py
+
+      - name: حفظ التغييرات (إن وجدت)
+        id: save
+        run: |
+          FILES="sitemap.xml rss.xml data/thumbs.json data/latest.json assets/thumbs"
+          git add -A $FILES
+          if git diff --cached --quiet; then
             echo "لا تغييرات"
             exit 0
           fi
+          if git diff --cached --name-only | grep -q '^data/latest.json$'; then echo "latest=1" >> "$GITHUB_OUTPUT"; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sitemap.xml rss.xml
-          git commit -m "تحديث تلقائي: sitemap.xml و rss.xml"
-          git push
+          git commit -q -m "تحديث تلقائي: الخرائط والصور المصغّرة وآخر الإضافات"
+          for i in 1 2 3 4; do
+            git push -q origin HEAD:main && exit 0
+            echo "إعادة المحاولة بعد سحب آخر التعديلات…"
+            git pull -q --rebase origin main || exit 1
+            sleep $((i * 5))
+          done
+          exit 1
+
+      - name: إعادة بناء الموقع
+        if: steps.save.outputs.latest == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null 2>&1 || true
+
+      - name: إرسال إشعار «حلقة جديدة» للمشتركين
+        if: steps.save.outputs.latest == '1'
+        run: |
+          read -r SITE API NEWEST < <(python3 - <<'EOF'
+          import json
+          s = json.load(open("data/site.json", encoding="utf-8"))
+          e = s.get("endpoints", {})
+          items = json.load(open("data/latest.json", encoding="utf-8")).get("items", [])
+          print((s.get("siteUrl") or "https://aoibu.github.io/Aoibu/").rstrip("/") + "/", e.get("api") or e.get("vote") or "-", items[0]["k"] if items else "-")
+          EOF
+          )
+          if [ "$API" = "-" ] || [ "$NEWEST" = "-" ]; then echo "ما اكو خادم أو إضافات"; exit 0; fi
+          echo "ننتظر الموقع يتحدّث ($NEWEST)…"
+          for i in $(seq 1 40); do
+            LIVE=$(curl -fsS "${SITE}data/latest.json?t=$(date +%s%N)" | python3 -c 'import json,sys; i=json.load(sys.stdin).get("items",[]); print(i[0]["k"] if i else "")' 2>/dev/null || true)
+            if [ "$LIVE" = "$NEWEST" ]; then
+              echo "الموقع تحدّث ✓ — نبلّغ خادم أويبو"
+              curl -fsSL -H "Content-Type: text/plain;charset=utf-8" --data '{"a":"push-check"}' "$API" || true
+              echo
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "الموقع ما تحدّث خلال 10 دقائق — الإشعار يطلع بالنشر الجاي"

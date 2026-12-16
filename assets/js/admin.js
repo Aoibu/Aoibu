@@ -663,10 +663,55 @@
     if (g.main) g.main.update({ value: t });
     $$("[data-view]").forEach((v) => (v.hidden = v.dataset.view !== t));
     if (t === "manage") renderManage();
+    if (t === "stats") renderSiteStats();
     if (location.hash.slice(1) !== t) history.replaceState(null, "", "#" + t);
   }
   $("#main-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t); });
-  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["publish", "manage", "banner", "validate"].includes(h)) setTab(h); });
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["publish", "manage", "banner", "validate", "stats"].includes(h)) setTab(h); });
+
+  /* ---------------- إحصائيات الموقع (من خادم أويبو) ---------------- */
+  let statsBusy = false, statsAt = 0;
+  async function renderSiteStats(force) {
+    const box = $("#stats-out");
+    if (statsBusy || (!force && Date.now() - statsAt < 60e3 && box.dataset.ok)) return;
+    if (!cfg.token) { box.innerHTML = `<div class="chk warn">اربط اللوحة بـ GitHub أولاً (من تبويب «نشر جديد») — الإحصائيات محمية بنفس المفتاح.</div>`; return; }
+    if (!A.apiReady()) { box.innerHTML = `<div class="chk warn">ما اكو رابط «خادم أويبو» بملف data/site.json.</div>`; return; }
+    statsBusy = true;
+    box.innerHTML = '<div class="spinner"></div>';
+    try {
+      const [r, lib] = await Promise.all([A.api({ a: "stats", gh: cfg.token }), A.loadLibrary().catch(() => ({ episodes: [], movies: [], manga: [] }))]);
+      if (!r.ok) throw new Error(r.error || "stats");
+      const names = new Map([...lib.episodes, ...lib.movies, ...lib.manga].map((x) => [x.kind + ":" + x.id, x]));
+      const nm = (k) => { const x = names.get(k); if (!x) return esc(k); const lbl = x.kind === "episode" ? `الحلقة ${x.id}` : x.kind === "movie" ? `الفيلم ${x.number}` : x.special ? "فصل خاص" : `الفصل ${x.number}`; return `<a href="${x._url}" target="_blank" rel="noopener">${esc(lbl)}</a> <small style="color:var(--text-3)">${esc(x.title && x.kind !== "manga" ? x.title : x._title || "")}</small>`; };
+      const fmt = (n) => Number(n || 0).toLocaleString("ar");
+      const byDay = new Map((r.days || []).map((d) => [d[0], d]));
+      const days = [];
+      for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; const row = byDay.get(k) || [k, 0, 0, 0]; days.push({ k, v: row[1], w: row[2], f: row[3], lbl: d.toLocaleDateString("ar", { day: "numeric", month: "short" }) }); }
+      const max = Math.max(5, ...days.map((d) => d.v));
+      const todayRow = days[days.length - 1], week = days.slice(-7).reduce((a, d) => a + d.v, 0);
+      const T = r.totals || {};
+      const card = (n, l) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`;
+      box.innerHTML = `
+        <div class="st-grid">
+          ${card(fmt(todayRow.v), "زوار اليوم")}${card(fmt(week), "زيارات آخر 7 أيام")}${card(fmt(todayRow.w), "مشاهدات اليوم")}
+          ${card(fmt(T.views), "كل المشاهدات")}${card(fmt(T.fresh), "زوار جدد (أول مرة)")}${card(fmt(T.ratings), "تقييمات")}
+          ${card(fmt(T.subs), "مشتركين بالإشعارات")}${card(fmt(T.syncUsers), "حسابات مزامنة")}${card(fmt(T.votes), "أصوات المسابقة")}
+        </div>
+        <h3 style="margin:22px 0 4px;font-size:16px">الزوار آخر 30 يوم</h3>
+        <div class="st-chart">${days.map((d) => `<i style="--h:${Math.round((d.v / max) * 100)}%" data-t="${esc(d.lbl)}: ${d.v} زائر • ${d.w} مشاهدة"></i>`).join("")}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:22px">
+          <div><h3 style="margin-bottom:8px;font-size:16px">🔥 الأكثر مشاهدة</h3>${(r.top || []).length ? `<ol class="st-list">${r.top.map(([k, n]) => `<li><span>${nm(k)}</span><b>${fmt(n)}</b></li>`).join("")}</ol>` : `<p class="hint">لسه ما اكو مشاهدات مسجّلة.</p>`}</div>
+          <div><h3 style="margin-bottom:8px;font-size:16px">⭐ الأعلى تقييماً</h3>${(r.rated || []).length ? `<ol class="st-list">${r.rated.map(([k, avg, n]) => `<li><span>${nm(k)}</span><b>${avg.toFixed(1)}★ <small style="color:var(--text-3)">(${n})</small></b></li>`).join("")}</ol>` : `<p class="hint">لسه ما اكو تقييمات.</p>`}</div>
+        </div>
+        <div style="margin-top:16px"><button class="btn btn-sm" type="button" id="stats-refresh">↻ تحديث</button></div>`;
+      $("#stats-refresh").onclick = () => renderSiteStats(true);
+      box.dataset.ok = "1"; statsAt = Date.now();
+    } catch (e) {
+      const m = String(e.message || "");
+      box.innerHTML = `<div class="chk bad">${m === "old-server" ? "خادم أويبو قديم — الصق الكود الجديد (server/vote/Code.gs) بـ Apps Script وسوّي New version." : m === "auth" ? "الخادم ما قبل مفتاح GitHub — تأكد إن المفتاح عنده صلاحية الكتابة على المستودع." : "تعذّر جلب الإحصائيات — تأكد من الإنترنت وحاول مرة ثانية."}</div><div style="margin-top:12px"><button class="btn btn-sm" type="button" id="stats-refresh">↻ حاول مرة ثانية</button></div>`;
+      $("#stats-refresh").onclick = () => renderSiteStats(true);
+    } finally { statsBusy = false; }
+  }
 
   /* ---------------- المكونات الزجاجية الأصلية ---------------- */
   /* عنصر أصلي مخفي يبقى مصدر الحقيقة للنموذج، والزجاج فوقه */
@@ -702,7 +747,7 @@
   });
 
   /* ---------------- البدء ---------------- */
-  setTab(["manage", "banner", "validate"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "publish");
+  setTab(["manage", "banner", "validate", "stats"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "publish");
   setKind("episode");
   syncCredits();
   await checkConn();

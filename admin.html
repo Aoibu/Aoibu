@@ -26,8 +26,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=9">
-<link rel="stylesheet" href="assets/lg/liquid-glass.css?v=8">
+<link rel="stylesheet" href="assets/css/main.css?v=10">
+<link rel="stylesheet" href="assets/lg/liquid-glass.css?v=10">
 <!-- Google Analytics + Tag Manager -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9KLX7081KN"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-9KLX7081KN");
@@ -49,6 +49,7 @@
     <button class="tab" role="tab" data-t="manage" aria-selected="false">📋 إدارة المنشور</button>
     <button class="tab" role="tab" data-t="banner" aria-selected="false">🖼️ البانر</button>
     <button class="tab" role="tab" data-t="validate" aria-selected="false">🩺 فحص</button>
+    <button class="tab" role="tab" data-t="stats" aria-selected="false">📊 الإحصائيات</button>
   </div>
 
   <!-- ===================== نشر ===================== -->
@@ -220,13 +221,21 @@
       <div id="check-out" class="checks" style="margin-top:14px"></div>
     </div>
   </section>
+
+  <section data-view="stats" hidden>
+    <div class="panel">
+      <h2 class="panel-title">📊 إحصائيات الموقع</h2>
+      <p class="hint">زوار ومشاهدات أويبو — بدون أي معلومة شخصية (كل جهاز ينحسب مرة وحدة باليوم). تحتاج «خادم أويبو» الجديد وربط اللوحة بـ GitHub.</p>
+      <div id="stats-out"><div class="spinner"></div></div>
+    </div>
+  </section>
 </div>
 
 <div class="overlay" id="done" hidden><div class="panel overlay-card" role="dialog" aria-modal="true"><button class="icon-btn" type="button" data-close-done aria-label="إغلاق" style="float:left">✕</button><div id="done-body" style="text-align:center;clear:both"></div></div></div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/lg/liquid-glass.js?v=8" defer></script>
-<script src="assets/js/app.js?v=9"></script>
-<script src="assets/js/admin.js?v=7"></script>
+<script src="assets/lg/liquid-glass.js?v=10" defer></script>
+<script src="assets/js/app.js?v=10"></script>
+<script src="assets/js/admin.js?v=8"></script>
 </body>
 </html>

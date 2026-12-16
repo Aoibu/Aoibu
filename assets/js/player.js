@@ -56,7 +56,7 @@
       <div class="ap-top" dir="rtl"><span class="ap-title" dir="rtl">${esc(o.title || "")}</span><span class="ap-badge" dir="rtl">${esc(o.badge || "")}</span></div>
       <button class="ap-big" type="button" aria-label="تشغيل">${I.play}</button>
       <div class="ap-card ap-resume" dir="rtl" hidden><span>كمّلنا من حيث توقفت <b class="ap-resume-at"></b></span><div><button type="button" class="ap-pill" data-act="restart">${I.retry} من البداية</button></div></div>
-      <div class="ap-card ap-next" dir="rtl" hidden><small>التالي خلال <b class="ap-count">8</b></small><strong class="ap-next-title"></strong><div><button type="button" class="ap-pill is-main" data-act="next">شغّل الآن</button><button type="button" class="ap-pill" data-act="stay">إلغاء</button></div></div>
+      <div class="ap-card ap-next" dir="rtl" hidden><span class="ap-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="ap-ring-fill" cx="18" cy="18" r="16" pathLength="100"/></svg><b class="ap-count">10</b></span><small class="ap-next-when">التالي خلال <b class="ap-count2">10</b> ثوانٍ</small><strong class="ap-next-title"></strong><div><button type="button" class="ap-pill is-main" data-act="next">شغّل الآن</button><button type="button" class="ap-pill ap-stay" data-act="stay">إلغاء</button></div></div>
       <div class="ap-card ap-error" dir="rtl" hidden><strong>تعذّر تشغيل الفيديو من هذا السيرفر</strong><small class="ap-error-msg">قد يكون الرابط محذوفاً أو الاتصال ضعيفاً.</small><div><button type="button" class="ap-pill" data-act="retry">${I.retry} إعادة المحاولة</button>${o.onError ? `<button type="button" class="ap-pill is-main" data-act="other">جرّب سيرفر آخر</button>` : ""}</div></div>
       <div class="ap-bar">
         <div class="ap-prog" role="slider" tabindex="0" aria-label="شريط التقدّم" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -122,14 +122,23 @@
     v.defaultPlaybackRate = v.playbackRate = SPEEDS.includes(saved.rate) ? saved.rate : 1;
     const remember = () => store.set("player", { vol: v.volume, muted: v.muted, rate: v.playbackRate });
     const positions = () => store.get("pos", {});
+    function stamp() { const at = store.get("posAt", {}); at[key] = Date.now(); const ks = Object.keys(at); if (ks.length > 300) delete at[ks[0]]; store.set("posAt", at); }
+    let lastSaved = -1;
     function savePos(force) {
       if (!v.duration || (!force && v.paused)) return;
       const all = positions();
       const t = v.currentTime;
-      if (t > 20 && t < v.duration - 60) all[key] = Math.floor(t); else delete all[key];
+      const val = t > 20 && t < v.duration - 60 ? Math.floor(t) : null;
+      if (val === lastSaved) return;
+      lastSaved = val;
+      if (val != null) all[key] = val; else delete all[key];
       const ks = Object.keys(all); if (ks.length > 300) delete all[ks[0]];
-      store.set("pos", all);
+      store.set("pos", all); stamp();
+      flushWatch();
     }
+    /* وقت المشاهدة الفعلي (لإحصائيات «مكتبتي») */
+    let watchAcc = 0, lastT = null;
+    function flushWatch() { if (watchAcc >= 1 && A.activity) { A.activity.add(key, watchAcc); watchAcc = 0; } }
 
     function paint() {
       const d = v.duration || 0, t = scrubbing ? scrubT : v.currentTime;
@@ -342,6 +351,9 @@
     v.addEventListener("pause", () => { syncPlay(); savePos(true); });
     v.addEventListener("timeupdate", () => {
       if (!scrubbing) paint();
+      const ct = v.currentTime;
+      if (lastT != null && !v.paused && !v.seeking) { const dt = ct - lastT; if (dt > 0 && dt < 3) watchAcc += dt / (v.playbackRate || 1); }
+      lastT = ct;
       if (!watchedSent && v.duration && v.currentTime / v.duration > 0.85) { watchedSent = true; o.onWatched && o.onWatched(); }
     });
     v.addEventListener("progress", paint);
@@ -349,15 +361,26 @@
     v.addEventListener("ratechange", syncRate);
     v.addEventListener("ended", () => {
       clearTimeout(resumeT); $(".ap-resume").hidden = true;
-      const all = positions(); delete all[key]; store.set("pos", all);
+      const all = positions(); delete all[key]; store.set("pos", all); stamp(); lastSaved = null;
+      flushWatch();
       syncPlay();
       if (!o.next) return;
-      let n = 8;
+      const auto = store.get("autonext", true);
+      const card = $(".ap-next");
       $(".ap-next-title").textContent = o.next.title || "";
-      $(".ap-count").textContent = n;
-      $(".ap-next").hidden = false;
+      card.classList.toggle("is-manual", !auto);
+      card.hidden = false;
+      showUI(true);
       clearInterval(countT);
-      countT = setInterval(() => { n -= 1; $(".ap-count").textContent = n; if (n <= 0) { clearInterval(countT); goNext(); } }, 1000);
+      if (!auto) return;
+      const TOTAL = 10;
+      let n = TOTAL;
+      const tick = () => {
+        $(".ap-count").textContent = n; $(".ap-count2").textContent = n;
+        card.style.setProperty("--p", String(((TOTAL - n) / TOTAL) * 100));
+      };
+      tick();
+      countT = setInterval(() => { n -= 1; tick(); if (n <= 0) { clearInterval(countT); goNext(); } }, 1000);
     });
     v.addEventListener("seeking", cancelNext);
     /* روابط مؤقتة (مثل GitHub) تنتهي صلاحيتها أثناء المشاهدة: نعيد التحميل ونكمل من نفس الثانية بصمت */
@@ -365,7 +388,8 @@
     const mark = () => { if (v.currentTime > 0 && !recovering) lastGood = v.currentTime; };
     v.addEventListener("timeupdate", mark);
     v.addEventListener("seeking", mark);
-    v.addEventListener("playing", () => { recovers = 0; recovering = false; });
+    v.addEventListener("playing", () => { recovers = 0; recovering = false; if (!playedOnce) { playedOnce = true; o.onPlay && o.onPlay(); } });
+    let playedOnce = false;
     function onMediaError() {
       if (hls || destroyed) return;
       if (lastGood > 0 && recovers < 3) {
@@ -376,13 +400,15 @@
         v.addEventListener("loadedmetadata", () => { v.currentTime = at; $(".ap-resume").hidden = true; if (go) play(); }, { once: true });
         return;
       }
+      /* ما اشتغل أبداً على هذا الجهاز؟ نحوّل للسيرفر الثاني تلقائياً بدل رسالة الخطأ */
+      if (!playedOnce && o.autoFallback && o.onError) { destroyed = true; o.onError(true); return; }
       fail();
     }
     v.addEventListener("error", onMediaError);
     document.addEventListener("fullscreenchange", syncFull);
     document.addEventListener("webkitfullscreenchange", syncFull);
     saveT = setInterval(() => savePos(false), 5000);
-    const onHide = () => savePos(true);
+    const onHide = () => { savePos(true); flushWatch(); };
     window.addEventListener("pagehide", onHide);
 
     /* شاشة القفل وسماعات البلوتوث */
@@ -403,7 +429,7 @@
       el: root, video: v,
       destroy() {
         destroyed = true;
-        savePos(true);
+        savePos(true); flushWatch();
         clearInterval(saveT); clearInterval(countT); clearTimeout(hideT); clearTimeout(tapT); clearTimeout(resumeT);
         document.removeEventListener("keydown", onKey);
         document.removeEventListener("click", outside, true);

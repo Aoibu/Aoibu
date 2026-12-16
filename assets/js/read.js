@@ -22,6 +22,7 @@
   document.title = `مانجا المحقق كونان ${label}${ch.title && !ch.special ? " — " + ch.title : ""} مترجم | Aoibu`;
   const d = $('meta[name="description"]'); if (d) d.content = `قراءة وتحميل ${label} من مانجا المحقق كونان مترجم للعربية — فريق اويبو.`;
   A.history.push("manga", ch.id);
+  A.view("manga", ch.id);
 
   const seq = ch.special ? [] : chapters;
   const i = seq.indexOf(ch);

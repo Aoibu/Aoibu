@@ -55,6 +55,15 @@
     sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
     telegram: '<path d="M21.5 4.5 2.5 11.8l6.2 2.1 2.3 6.6 3.5-4.3 5 3.7z"/><path d="m8.7 13.9 9.3-6.4-6.9 8.1"/>',
     x: '<path d="M4 4l16 16M20 4 4 20"/>',
+    bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+    bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    cloud: '<path d="M17.5 19H7a5 5 0 1 1 1.1-9.9A6 6 0 0 1 19.6 11 4 4 0 0 1 17.5 19z"/>',
+    sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    flame: '<path d="M12 22c4 0 7-2.7 7-7 0-4-3-6.5-4-9.5-1 2-2 3-3.5 3.5C12 6 11 4 9 2c0 4-4 6.5-4 12 0 4.3 3 8 7 8z"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   };
   const icon = (name, cls = "") => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
 
@@ -161,16 +170,26 @@
   async function loadSite() {
     try { return await loadJSON("site"); } catch (e) { console.warn(e); return {}; }
   }
+  /* نسخ مصغّرة من البوسترات (يولّدها GitHub تلقائياً في assets/thumbs/) — أسرع بكثير على الهواتف */
+  const loadThumbs = () => loadJSON("thumbs").catch(() => ({}));
   async function loadLibrary(parts = ["episodes", "movies", "manga"]) {
     const kinds = { episodes: "episode", movies: "movie", manga: "manga" };
     const out = {};
+    const thumbs = loadThumbs();
     await Promise.all(parts.map(async (p) => {
       const raw = await loadJSON(p);
       if (!Array.isArray(raw)) throw new DataError(p, "يجب أن يكون الملف قائمة تبدأ بـ [ وتنتهي بـ ]");
-      out[p] = raw.map((x, i) => Object.assign(expand(x, kinds[p]), { _order: i }));
+      const th = (await thumbs) || {};
+      out[p] = raw.map((x, i) => {
+        const it = Object.assign(expand(x, kinds[p]), { _order: i });
+        const t = th[it.kind + ":" + it.id];
+        if (t && t.src === it.poster && t.v) it._thumb = { s: `assets/thumbs/${t.f}-360.webp?v=${t.v}`, m: `assets/thumbs/${t.f}-720.webp?v=${t.v}` };
+        return it;
+      });
     }));
     return out;
   }
+  const thumbSrc = (it, size = "s") => (it._thumb ? it._thumb[size] : it.poster);
   const byNumber = (a, b) => a.number - b.number || a._order - b._order;
   const byDateDesc = (a, b) => (b.date || "").localeCompare(a.date || "") || b._order - a._order;
 
@@ -182,6 +201,37 @@
     (target || $("main") || document.body).replaceChildren(box);
   }
 
+  /* ---------------- معرّف الجهاز (رقم عشوائي، بدون أي معلومة شخصية) ---------------- */
+  function deviceId() {
+    let id = store.get("vote:device", null);
+    if (!/^[a-z0-9-]{16,64}$/.test(id || "")) {
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      id = "d" + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+      store.set("vote:device", id);
+    }
+    return id;
+  }
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+  /* ---------------- مكتبتي: المفضلة / لاحقاً / شاهدتها ----------------
+     كل قائمة = { "episode:1223": وقت }. الوقت السالب = أُزيلت بذلك الوقت (حتى المزامنة تعرف الأحدث). */
+  const lists = {
+    map(name) { return store.get(name, {}); },
+    has(name, kind, id) { return (lists.map(name)[kind + ":" + id] || 0) > 0; },
+    set(name, kind, id, on) {
+      const m = lists.map(name);
+      m[kind + ":" + id] = on ? Date.now() : -Date.now();
+      store.set(name, m);
+      changed(name);
+    },
+    toggle(name, kind, id) { const on = !lists.has(name, kind, id); lists.set(name, kind, id, on); return on; },
+    items(name) {
+      return Object.entries(lists.map(name)).filter(([, t]) => t > 0).sort((a, b) => b[1] - a[1])
+        .map(([k, t]) => ({ key: k, kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), t }));
+    },
+  };
+
   /* ---------------- سجل المشاهدة ---------------- */
   const history = {
     list() { return store.get("history", []); },
@@ -189,11 +239,267 @@
       const l = history.list().filter((h) => !(h.kind === kind && h.id === id));
       l.unshift({ kind, id, t: Date.now() });
       store.set("history", l.slice(0, 30));
+      changed("history");
     },
-    watched() { return store.get("watched", {}); },
-    isWatched(kind, id) { return !!history.watched()[kind + ":" + id]; },
-    setWatched(kind, id, v) { const w = history.watched(); if (v) w[kind + ":" + id] = Date.now(); else delete w[kind + ":" + id]; store.set("watched", w); },
+    watched() { return lists.map("watched"); },
+    isWatched(kind, id) { return lists.has("watched", kind, id); },
+    setWatched(kind, id, v) {
+      lists.set("watched", kind, id, v);
+      if (v && lists.has("later", kind, id)) lists.set("later", kind, id, false); // شاهدتها ← تنشال من «لاحقاً»
+    },
   };
+
+  /* وقت المشاهدة الفعلي (للإحصائيات) */
+  const activity = {
+    add(key, sec) {
+      if (!(sec > 0)) return;
+      const wt = store.get("wt", {}); wt[key] = Math.round((wt[key] || 0) + sec); store.set("wt", wt);
+      const days = store.get("days", {}); const d = today(); days[d] = Math.round((days[d] || 0) + sec);
+      const ks = Object.keys(days).sort(); while (ks.length > 400) delete days[ks.shift()];
+      store.set("days", days);
+      changed("activity", true);
+    },
+  };
+
+  /* ---------------- حالة «مكتبتي» الكاملة + الدمج (نفس منطق الخادم server/vote/Code.gs) ---------------- */
+  const LWW = ["fav", "later", "watched"], MAXN = ["wt", "days", "rated"];
+  function localState() {
+    const rated = {};
+    Object.entries(store.get("rated", {})).forEach(([k, v]) => { if (k.includes(":")) rated[k] = v; });
+    return { v: 1, fav: lists.map("fav"), later: lists.map("later"), watched: lists.map("watched"), wt: store.get("wt", {}), days: store.get("days", {}), rated, pos: store.get("pos", {}), posAt: store.get("posAt", {}), hist: history.list() };
+  }
+  function mergeState(a, b) {
+    a = a || {}; b = b || {};
+    const out = { v: 1 };
+    LWW.forEach((n) => { const o = Object.assign({}, a[n]); Object.entries(b[n] || {}).forEach(([k, v]) => { if (!(k in o) || Math.abs(v) > Math.abs(o[k])) o[k] = v; }); out[n] = o; });
+    MAXN.forEach((n) => { const o = Object.assign({}, a[n]); Object.entries(b[n] || {}).forEach(([k, v]) => { if (!(k in o) || v > o[k]) o[k] = v; }); out[n] = o; });
+    out.pos = {}; out.posAt = {};
+    const ka = a.posAt || {}, kb = b.posAt || {};
+    [...Object.keys(ka), ...Object.keys(kb)].forEach((k) => {
+      const useB = (kb[k] || 0) > (ka[k] || 0) || !(k in ka);
+      const src = useB ? b : a;
+      out.posAt[k] = useB ? kb[k] : ka[k];
+      if (src.pos && src.pos[k] != null) out.pos[k] = src.pos[k];
+    });
+    const seen = {};
+    out.hist = [...(a.hist || []), ...(b.hist || [])].sort((x, y) => y.t - x.t).filter((h) => { const k = h.kind + ":" + h.id; if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 30);
+    return out;
+  }
+  function applyState(s) {
+    LWW.forEach((n) => store.set(n, s[n] || {}));
+    store.set("wt", s.wt || {}); store.set("days", s.days || {});
+    store.set("pos", s.pos || {}); store.set("posAt", s.posAt || {});
+    store.set("history", s.hist || []);
+    const r = store.get("rated", {}); Object.assign(r, s.rated || {}); store.set("rated", r);
+    window.dispatchEvent(new CustomEvent("aoibu:data", { detail: { from: "sync" } }));
+  }
+
+  /* ---------------- خادم أويبو (Google Apps Script) ---------------- */
+  let ENDPOINT = "";
+  const apiReady = () => !!ENDPOINT;
+  async function api(body) {
+    if (!ENDPOINT) throw new Error("offline");
+    const r = await fetch(ENDPOINT, { method: "POST", body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!j || j.api !== 2) throw new Error("old-server");
+    return j;
+  }
+  function beacon(body) {
+    if (!ENDPOINT) return;
+    const data = JSON.stringify(body);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([data], { type: "text/plain;charset=utf-8" }))) return; } catch (e) { /* */ }
+    fetch(ENDPOINT, { method: "POST", body: data, keepalive: true }).catch(() => {});
+  }
+  /* معلومات الخادم (مفتاح الإشعارات، معرّف Google) — تُحفظ 6 ساعات */
+  async function serverInfo(force) {
+    const c = store.get("srvInfo", null);
+    if (!force && c && c.at > Date.now() - 6 * 3600e3 && c.url === ENDPOINT) return c;
+    if (!ENDPOINT) return null;
+    try {
+      const j = await (await fetch(`${ENDPOINT}?d=${encodeURIComponent(deviceId())}&t=${Date.now()}`)).json();
+      const info = { at: Date.now(), url: ENDPOINT, api: j.api || 1, vapid: j.vapid || null, clientId: j.clientId || null };
+      store.set("srvInfo", info);
+      return info;
+    } catch (e) { return c; }
+  }
+
+  /* ---------------- تسجيل الدخول بـ Google (لربط المزامنة) ---------------- */
+  let gisP = null, tokenClient = null, tokenWait = null;
+  function loadGIS() {
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
+    gisP = gisP || new Promise((ok, bad) => {
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+      s.onload = () => ok(); s.onerror = () => { gisP = null; bad(new Error("gis")); };
+      document.head.appendChild(s);
+    });
+    return gisP;
+  }
+  const gauth = {
+    /* جهّزه مسبقاً حتى تنفتح نافذة Google مباشرة عند الضغط (Safari يمنع النوافذ المتأخرة) */
+    async prepare() {
+      const info = await serverInfo();
+      if (!info || !info.clientId) throw new Error("no-client");
+      await loadGIS();
+      if (!tokenClient) {
+        tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: info.clientId, scope: "openid",
+          callback: (resp) => { const w = tokenWait; tokenWait = null; if (!w) return; if (!resp || resp.error || !resp.access_token) w.bad(new Error("denied")); else w.ok(resp.access_token); },
+          error_callback: (err) => { const w = tokenWait; tokenWait = null; if (w) w.bad(new Error((err && err.type) || "cancel")); },
+        });
+      }
+      return true;
+    },
+    ready: () => !!tokenClient,
+    token() {
+      if (!tokenClient) return Promise.reject(new Error("not-ready"));
+      return new Promise((ok, bad) => { tokenWait = { ok, bad }; tokenClient.requestAccessToken({ prompt: "" }); });
+    },
+  };
+
+  /* ---------------- المزامنة بين الأجهزة ---------------- */
+  let syncT = 0, syncing = null;
+  function changed(what, quiet) {
+    store.set("syncDirty", true);
+    if (!quiet) window.dispatchEvent(new CustomEvent("aoibu:data", { detail: { from: what } }));
+    if (sync.linked()) { clearTimeout(syncT); syncT = setTimeout(() => sync.run(true).catch(() => {}), quiet ? 30000 : 4000); }
+  }
+  const sync = {
+    linked: () => !!store.get("syncKey", ""),
+    info: () => store.get("syncInfo", { at: 0, devices: 0 }),
+    async link() {
+      const token = await gauth.token();
+      const r = await api({ a: "link", token, data: localState() });
+      if (!r.ok) throw new Error(r.error || "link");
+      store.set("syncKey", r.key);
+      applyState(mergeState(localState(), r.data));
+      store.set("syncDirty", false);
+      store.set("syncInfo", { at: Date.now(), devices: r.devices || 1 });
+      return r;
+    },
+    async run(force) {
+      const key = store.get("syncKey", "");
+      if (!key) return null;
+      if (!force && Date.now() - sync.info().at < 90e3 && !store.get("syncDirty", false)) return null;
+      if (syncing) return syncing;
+      syncing = (async () => {
+        try {
+          store.set("syncDirty", false);
+          const r = await api({ a: "sync", key, data: localState() });
+          if (!r.ok) { if (r.error === "nokey") { store.set("syncKey", ""); window.dispatchEvent(new CustomEvent("aoibu:data", { detail: { from: "unlink" } })); } throw new Error(r.error || "sync"); }
+          applyState(mergeState(localState(), r.data));
+          store.set("syncInfo", { at: Date.now(), devices: r.devices || 1 });
+          return r;
+        } catch (e) { store.set("syncDirty", true); throw e; } finally { syncing = null; }
+      })();
+      return syncing;
+    },
+    async unlink() {
+      const key = store.get("syncKey", "");
+      store.set("syncKey", ""); store.set("syncInfo", { at: 0, devices: 0 });
+      if (key) await api({ a: "unlink", key }).catch(() => {});
+    },
+    flush() {
+      const key = store.get("syncKey", "");
+      if (key && store.get("syncDirty", false)) { store.set("syncDirty", false); beacon({ a: "sync", key, data: localState() }); }
+    },
+  };
+
+  /* ---------------- التقييم بالنجوم ---------------- */
+  const ratings = {
+    async all(force) {
+      const c = store.get("ratingsCache", null);
+      if (!force && c && c.at > Date.now() - 5 * 60e3 && c.url === ENDPOINT) return c.map;
+      if (!ENDPOINT) return {};
+      try {
+        const j = await (await fetch(`${ENDPOINT}?a=ratings&t=${Math.floor(Date.now() / 60e3)}`)).json();
+        if (!j || j.api !== 2) return {};
+        store.set("ratingsCache", { at: Date.now(), url: ENDPOINT, map: j.ratings || {} });
+        return j.ratings || {};
+      } catch (e) { return c ? c.map : {}; }
+    },
+    mine(kind, id) { const r = store.get("rated", {}); return r[kind + ":" + id] || r[id] || 0; },
+    async rate(kind, id, n) {
+      const k = kind + ":" + id;
+      const r = await api({ a: "rate", k, n, d: deviceId() });
+      if (!r.ok) throw new Error(r.error || "rate");
+      const mine = store.get("rated", {}); mine[k] = n; store.set("rated", mine);
+      const c = store.get("ratingsCache", null);
+      if (c) { c.map[k] = [r.sum, r.count]; store.set("ratingsCache", c); }
+      changed("rated", true);
+      return r;
+    },
+  };
+
+  /* ---------------- عدّاد الزيارات والمشاهدات (للوحة الإحصائيات فقط) ---------------- */
+  function pingVisit() {
+    const d = today();
+    if (store.get("hitDay", "") === d) return;
+    store.set("hitDay", d);
+    const fresh = !store.get("firstSeen", 0);
+    if (fresh) store.set("firstSeen", Date.now());
+    beacon({ a: "hit", d: deviceId(), fresh: fresh ? 1 : 0 });
+  }
+  function view(kind, id) {
+    const k = kind + ":" + id, d = today();
+    const seen = store.get("viewed", {});
+    if (seen[k] === d) return;
+    Object.keys(seen).forEach((x) => { if (seen[x] !== d) delete seen[x]; });
+    seen[k] = d; store.set("viewed", seen);
+    beacon({ a: "view", k });
+  }
+
+  /* ---------------- الإشعارات ---------------- */
+  const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const b64uToBytes = (s) => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+  const push = {
+    supported: () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+    async state() {
+      if (isIOS() && !standalone()) return "install";
+      if (!push.supported()) return "unsupported";
+      if (Notification.permission === "denied") return "denied";
+      try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && (await reg.pushManager.getSubscription()); return sub ? "on" : "off"; } catch (e) { return "off"; }
+    },
+    async enable() {
+      if (!push.supported()) throw new Error("unsupported");
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw new Error("denied");
+      const info = await serverInfo(true);
+      if (!info || !info.vapid) throw new Error("old-server");
+      const reg = await registerSW();
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && store.get("pushKey", "") !== info.vapid) { await sub.unsubscribe().catch(() => {}); sub = null; }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(info.vapid) });
+      const r = await api({ a: "push-sub", sub: sub.toJSON() });
+      if (!r.ok) throw new Error(r.error || "sub");
+      store.set("pushKey", info.vapid);
+      return true;
+    },
+    async disable() {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && (await reg.pushManager.getSubscription());
+      if (!sub) return;
+      api({ a: "push-unsub", sub: { endpoint: sub.endpoint } }).catch(() => {});
+      await sub.unsubscribe();
+    },
+    async test() {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && (await reg.pushManager.getSubscription());
+      if (!sub) throw new Error("off");
+      const r = await api({ a: "push-test", sub: { endpoint: sub.endpoint } });
+      if (!r.ok) throw new Error(r.error || "test");
+      return r;
+    },
+  };
+
+  /* ---------------- العمل بدون إنترنت (Service Worker) ---------------- */
+  let swReg = null;
+  function registerSW() {
+    if (!("serviceWorker" in navigator)) return Promise.reject(new Error("unsupported"));
+    return (swReg = swReg || navigator.serviceWorker.register("sw.js").catch((e) => { swReg = null; throw e; }));
+  }
 
   /* ---------------- التواريخ ---------------- */
   const fmtDate = (d) => {
@@ -210,9 +516,11 @@
     return `<span class="badge ${t.cls}">${t.label}</span>`;
   }
   function tagBadges(it) { return (it.tags || []).map((t) => `<span class="badge badge-tag">${esc(t)}</span>`).join(""); }
-  function img(src, alt) {
+  function img(src, alt, it) {
     if (!src) return "";
-    return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('is-loaded')" onerror="this.remove()">`;
+    const t = it && it._thumb;
+    const set = t ? ` srcset="${esc(t.s)} 360w, ${esc(t.m)} 720w" sizes="(max-width: 560px) 46vw, (max-width: 1024px) 30vw, 260px"` : "";
+    return `<img src="${esc(t ? t.s : src)}"${set} alt="${esc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('is-loaded')" onerror="${t ? `if(this.dataset.f){this.remove()}else{this.dataset.f=1;this.removeAttribute('srcset');this.src='${esc(src)}'}` : "this.remove()"}">`;
   }
   function mangaCover(it) {
     return `<div class="manga-cover"><div class="mc-top"><span>CONAN</span><span>${it.translator ? esc(it.translator) : "AOIBU"}</span></div><div><div class="mc-label">${it.special ? "فصل خاص" : "الفصل"}</div><div class="mc-num">${it.special ? "★" : esc(it.number)}</div></div></div>`;
@@ -220,7 +528,7 @@
   function card(it) {
     const watched = history.isWatched(it.kind, it.id);
     const label = it.kind === "movie" ? "فيلم" : it.kind === "manga" ? (it.special ? "فصل خاص" : "الفصل") : "الحلقة";
-    const media = it.kind === "manga" ? mangaCover(it) : img(it.poster, it._title);
+    const media = it.kind === "manga" ? mangaCover(it) : img(it.poster, it._title, it);
     const fresh = isNew(it.date) ? `<span class="badge badge-new">جديد</span>` : "";
     const metaRight = it.kind === "movie" ? (it.year ? `${it.year}` : "") : it.kind === "manga" ? (it._downloads.length ? "قراءة + تحميل" : "قراءة أونلاين") : (TYPES[it.type] || {}).label || "";
     return `<a class="card is-${it.kind} reveal" href="${it._url}" data-id="${esc(it.id)}">
@@ -255,6 +563,82 @@
   function glass(fn) { return lgReady.then((LG) => { try { return fn(LG); } catch (e) { console.warn("[glass]", e); } }); }
   const narrow = (px) => window.matchMedia(`(max-width: ${px}px)`).matches;
 
+  /* ---------------- الوضع الخفيف ----------------
+     مكتبة الزجاج السائل (~800KB) تُحمَّل فقط على الأجهزة القوية.
+     الأجهزة الضعيفة / وضع توفير الطاقة / توفير البيانات → «وضع خفيف»: ضبابية CSS فقط (أسرع بكثير).
+     المشاهد يقدر يغيّرها من صفحة «مكتبتي ← الإعدادات». */
+  const LG_VER = "10";
+  const LITE_WHY = {
+    manual: "اخترت الوضع الخفيف بنفسك",
+    motion: "إعداد «تقليل الحركة» أو «تقليل الشفافية» مفعّل بجهازك",
+    data: "وضع توفير البيانات مفعّل أو الإنترنت بطيء",
+    memory: "ذاكرة جهازك محدودة",
+    cpu: "معالج جهازك محدود",
+    power: "وضع توفير الطاقة مفعّل (أو الجهاز مشغول)",
+    battery: "البطارية ضعيفة",
+  };
+  const glassMode = {
+    get: () => store.get("glass", "auto"),
+    set(v) { store.set("glass", v); try { sessionStorage.removeItem(STORE + "liteAuto"); } catch (e) { /* */ } },
+  };
+  function quickLite() {
+    const mm = (q) => window.matchMedia && window.matchMedia(q).matches;
+    if (mm("(prefers-reduced-motion: reduce)") || mm("(prefers-reduced-transparency: reduce)")) return "motion";
+    const c = navigator.connection;
+    if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ""))) return "data";
+    if (navigator.deviceMemory && navigator.deviceMemory <= 4) return "memory";
+    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) return "cpu";
+    return "";
+  }
+  /* وضع توفير الطاقة بالآيفون يحدّد الرسم بـ 30 إطار/ثانية: نقيس متوسط زمن الإطار */
+  function probeFrame() {
+    return new Promise((res) => {
+      if (document.visibilityState !== "visible" || !window.requestAnimationFrame) return res(0);
+      const ts = [];
+      const step = (t) => {
+        ts.push(t);
+        if (ts.length < 26) return requestAnimationFrame(step);
+        const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b);
+        res(d[d.length >> 1]);
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => res(0), 2500);
+    });
+  }
+  async function detectLite() {
+    const pref = glassMode.get();
+    if (pref === "full") return "";
+    if (pref === "lite") return "manual";
+    const q = quickLite();
+    if (q) return q;
+    try { const c = JSON.parse(sessionStorage.getItem(STORE + "liteAuto") || "null"); if (c && Date.now() - c.t < 30 * 60e3) return c.v; } catch (e) { /* */ }
+    let v = "";
+    try {
+      if (navigator.getBattery) {
+        const b = await Promise.race([navigator.getBattery(), new Promise((r) => setTimeout(() => r(null), 300))]);
+        if (b && !b.charging && b.level <= 0.2) v = "battery";
+      }
+    } catch (e) { /* */ }
+    if (!v && (await probeFrame()) > 24) v = "power";
+    try { sessionStorage.setItem(STORE + "liteAuto", JSON.stringify({ v, t: Date.now() })); } catch (e) { /* */ }
+    return v;
+  }
+  function loadGlassBundle() {
+    if (window.LG || document.querySelector('script[src*="liquid-glass.js"]')) return;
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = `assets/lg/liquid-glass.css?v=${LG_VER}`;
+    const js = () => { const s = document.createElement("script"); s.src = `assets/lg/liquid-glass.js?v=${LG_VER}`; s.async = true; document.head.appendChild(s); };
+    css.onload = js; css.onerror = js;
+    document.head.appendChild(css);
+  }
+  let liteReason = "";
+  const liteReady = detectLite().then((why) => {
+    liteReason = why;
+    document.documentElement.classList.toggle("lite", !!why);
+    if (!why) loadGlassBundle();
+    return why;
+  });
+
   /* ---------------- رسالة منبثقة ---------------- */
   let toastTimer;
   function toast(msg, kind) {
@@ -280,7 +664,9 @@
     { key: "movies", href: "./?tab=movies#library", label: "الأفلام", icon: "film" },
     { key: "manga", href: "./?tab=manga#library", label: "المانجا", icon: "book" },
     { key: "vote", href: "Vote.html", label: "التصويت 🏆", icon: "star", dot: true },
+    { key: "me", href: "me.html", label: "مكتبتي", icon: "heart" },
   ];
+  const TABBAR = ["home", "episodes", "movies", "manga", "me"];
   function renderChrome(site) {
     let page = document.body.dataset.page || "";
     if (page === "home" && ["episodes", "movies", "manga"].includes(qs("tab"))) page = qs("tab");
@@ -302,24 +688,13 @@
           <span class="lg-slot" data-slot="theme"><button class="icon-btn theme-toggle" type="button" aria-label="تبديل الوضع الليلي/النهاري">${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button></span>
         </div></div>`;
       $(".theme-toggle", header).addEventListener("click", toggleTheme);
-      glass((LG) => {
-        LG.group($(".main-nav", header), { ariaLabel: "القائمة الرئيسية", material: "clear", size: "md", items: NAV.map((n) => ({ label: n.label, href: n.href, current: n.key === page })) });
-        const searchProps = () => (narrow(1180)
-          ? { icon: icon("search"), ariaLabel: "بحث", title: "بحث (/)", className: "w-10 !px-0", material: "clear", size: "md", onClick: openSearch }
-          : { label: "ابحث برقم الحلقة أو اسمها…", icon: icon("search"), iconPosition: "start", material: "clear", size: "md", onClick: openSearch, className: "min-w-64 !justify-start" });
-        const s = LG.button($('[data-slot="search"]', header), searchProps());
-        window.matchMedia("(max-width: 1180px)").addEventListener("change", () => s.update(Object.assign({ label: undefined, className: undefined, iconPosition: undefined }, searchProps())));
-        const themeIcon = () => icon(document.documentElement.getAttribute("data-theme") === "light" ? "sun" : "moon");
-        const t = LG.button($('[data-slot="theme"]', header), { icon: themeIcon(), ariaLabel: "تبديل الوضع الليلي/النهاري", className: "w-10 !px-0", material: "clear", size: "md", onClick: () => { toggleTheme(); t.update({ icon: themeIcon() }); } });
-      });
     }
     const tab = document.createElement("div");
     tab.className = "tabbar";
     tab.innerHTML = `<nav aria-label="تنقل سريع">
-      ${NAV.slice(0, 4).map((n) => `<a href="${n.href}" data-nav="${n.key}" ${n.key === page ? 'aria-current="page"' : ""}>${icon(n.icon)}<span>${n.label}</span></a>`).join("")}
-      <button type="button" data-open-search>${icon("search")}<span>بحث</span></button></nav>`;
+      ${TABBAR.map((k) => NAV.find((n) => n.key === k)).map((n) => `<a href="${n.href}" data-nav="${n.key}" ${n.key === page ? 'aria-current="page"' : ""}>${icon(n.icon)}<span>${n.label}</span></a>`).join("")}</nav>`;
     document.body.appendChild(tab);
-    // الشريط السفلي بزجاج "خفيف" (ضبابية CSS فقط) — مكتبة الزجاج السائل كانت ثقيلة عليه في الهواتف.
+    // الهيدر والشريط السفلي بزجاج "خفيف" (ضبابية CSS فقط) — مكتبة الزجاج السائل كانت ثقيلة عليهم في الهواتف.
 
     const footer = $("#site-footer");
     if (footer) {
@@ -390,7 +765,7 @@
   }
   function searchRow(it) {
     const kind = it.kind === "movie" ? `فيلم ${it.number}${it.year ? " • " + it.year : ""}` : it.kind === "manga" ? (it.special ? "فصل خاص" : `مانجا • الفصل ${it.number}`) : `الحلقة ${it.id} • ${(TYPES[it.type] || {}).label || ""}`;
-    const th = it.kind === "manga" ? `<span>${it.special ? "★" : esc(it.number)}</span>` : it.poster ? `<img src="${esc(it.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+    const th = it.kind === "manga" ? `<span>${it.special ? "★" : esc(it.number)}</span>` : it.poster ? `<img src="${esc(thumbSrc(it))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
     return `<a class="search-item" role="option" href="${it._url}"><span class="thumb">${th}</span><span class="info"><b>${esc(it.kind === "episode" ? `${it.id} — ${it._title}` : it._title)}</b><span>${esc(kind)}</span></span></a>`;
   }
   function paintSel(results) { $$(".search-item", results).forEach((el, i) => el.setAttribute("aria-selected", i === searchSel ? "true" : "false")); const s = $$(".search-item", results)[searchSel]; if (s) s.scrollIntoView({ block: "nearest" }); }
@@ -402,6 +777,7 @@
       document.body.prepend(a);
     }
     const site = await loadSite();
+    ENDPOINT = (site.endpoints || {}).api || (site.endpoints || {}).vote || "";
     renderChrome(site);
     document.addEventListener("click", (e) => { if (e.target.closest("[data-open-search]")) { e.preventDefault(); openSearch(); } });
     document.addEventListener("keydown", (e) => {
@@ -410,11 +786,24 @@
       if (e.key === "Escape") closeSearch();
     });
     reveal();
+    /* خدمات الخلفية (لا تأخّر عرض الصفحة) */
+    setTimeout(() => {
+      if ("serviceWorker" in navigator) {
+        if (site.sw === false) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+        else if (document.body.dataset.page !== "admin") registerSW().catch(() => {});
+      }
+      if (document.body.dataset.page !== "admin") pingVisit();
+      if (sync.linked()) sync.run().catch(() => {});
+    }, 1200);
+    window.addEventListener("pagehide", sync.flush);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync.flush(); else if (sync.linked()) sync.run().catch(() => {}); });
+    window.addEventListener("offline", () => toast("أنت غير متصل بالإنترنت — نعرض لك النسخة المحفوظة", "warning"));
+    window.addEventListener("online", () => toast("رجع الاتصال ✓", "success"));
     return site;
   }
 
   const ready = new Promise((r) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r) : r()));
   const siteReady = ready.then(init);
 
-  window.Aoibu = { glass, narrow, $, $$, esc, icon, norm, store, qs, TYPES, expand, describeJSONError, loadJSON, loadLibrary, loadSite, siteReady, showDataError, history, fmtDate, isNew, card, typeBadge, tagBadges, reveal, toast, share, byNumber, byDateDesc, hostName, toEmbed, isDirect, openSearch, DataError };
+  window.Aoibu = { glass, narrow, glassMode, liteReady, LITE_WHY, liteReason: () => liteReason, lists, activity, sync, gauth, ratings, push, view, api, apiReady, serverInfo, deviceId, today, thumbSrc, isIOS, standalone, registerSW, localState, $, $$, esc, icon, norm, store, qs, TYPES, expand, describeJSONError, loadJSON, loadLibrary, loadSite, siteReady, showDataError, history, fmtDate, isNew, card, typeBadge, tagBadges, reveal, toast, share, byNumber, byDateDesc, hostName, toEmbed, isDirect, openSearch, DataError };
 })();
