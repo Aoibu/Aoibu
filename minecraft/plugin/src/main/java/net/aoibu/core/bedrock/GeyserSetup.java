@@ -19,6 +19,7 @@ public final class GeyserSetup {
     private GeyserSetup() {}
 
     public static void apply(JavaPlugin plugin) {
+        overrideHostProperties(plugin);
         apply(plugin, new File(plugin.getDataFolder().getParentFile(), "Geyser-Spigot/config.yml"));
     }
 
@@ -94,6 +95,34 @@ public final class GeyserSetup {
                 + ", writable " + f.canWrite();
     }
 
+    /**
+     * Some hosts start the server with -DgeyserSignalingMode=builtin and similar flags, which beat
+     * Geyser's config file. Geyser reads them when it starts, after this plugin loads, so changing
+     * them here is enough. Ports the host chose are kept.
+     */
+    private static void overrideHostProperties(JavaPlugin plugin) {
+        FileConfiguration own = plugin.getConfig();
+        if (!own.getBoolean("bedrock.auto-setup", true)) return;
+        String wanted = own.getString("bedrock.signaling", "hybrid");
+        String hostMode = System.getProperty("geyserSignalingMode");
+        if (hostMode != null && !hostMode.equalsIgnoreCase(wanted)) {
+            System.setProperty("geyserSignalingMode", wanted);
+            plugin.getLogger().info("Bedrock: the host set Geyser's signaling to " + hostMode + ", changed it to " + wanted
+                    + " (the host's ports are kept)");
+        }
+    }
+
+    /** The port Bedrock players type in, as Geyser will use it. */
+    static String joinPort() {
+        String p = System.getProperty("geyserSignalingPort");
+        if (p != null && !p.isBlank()) return p;
+        p = System.getProperty("geyserUdpPort");
+        if (p != null && !p.isBlank()) return p;
+        org.bukkit.plugin.Plugin g = Bukkit.getPluginManager().getPlugin("Geyser-Spigot");
+        if (g == null) return "?";
+        return String.valueOf(YamlConfiguration.loadConfiguration(new File(g.getDataFolder(), "config.yml")).getInt("bedrock.port", 19132));
+    }
+
     private static String read(File f) {
         try {
             return f.exists() ? java.nio.file.Files.readString(f.toPath()) : "";
@@ -159,6 +188,9 @@ public final class GeyserSetup {
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 plugin.getLogger().info("========== BEDROCK JOIN INFO ==========");
                 plugin.getLogger().info("Signaling mode: " + runningMode());
+                plugin.getLogger().info("Bedrock players join with PORT " + joinPort() + " (address: the server IP)");
+                for (String k : new String[]{"geyserSignalingPort", "geyserUdpPort", "geyserWebrtcPort", "geyserTransport", "geyserSignalingMode"})
+                    if (System.getProperty(k) != null) plugin.getLogger().info("  host setting " + k + " = " + System.getProperty(k));
                 org.bukkit.plugin.Plugin g = Bukkit.getPluginManager().getPlugin("Geyser-Spigot");
                 if (g != null) {
                     File f = new File(g.getDataFolder(), "config.yml");
