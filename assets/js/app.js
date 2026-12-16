@@ -313,7 +313,7 @@
   /* معلومات الخادم (مفتاح الإشعارات، معرّف Google) — تُحفظ 6 ساعات */
   async function serverInfo(force) {
     const c = store.get("srvInfo", null);
-    if (!force && c && c.at > Date.now() - 6 * 3600e3 && c.url === ENDPOINT) return c;
+    if (!force && c && c.at > Date.now() - (c.api >= 2 ? 6 * 3600e3 : 10 * 60e3) && c.url === ENDPOINT) return c; // الخادم القديم: نعيد الفحص كل 10 دقائق حتى نلقط التحديث
     if (!ENDPOINT) return null;
     try {
       const j = await (await fetch(`${ENDPOINT}?d=${encodeURIComponent(deviceId())}&t=${Date.now()}`)).json();
@@ -432,9 +432,12 @@
   };
 
   /* ---------------- عدّاد الزيارات والمشاهدات (للوحة الإحصائيات فقط) ---------------- */
-  function pingVisit() {
+  const oldServer = () => { const c = store.get("srvInfo", null); return !!(c && c.url === ENDPOINT && c.api < 2); };
+  async function pingVisit() {
     const d = today();
     if (store.get("hitDay", "") === d) return;
+    const si = await serverInfo();
+    if (!si || si.api < 2) return; // الخادم القديم ما يحسب الزيارات
     store.set("hitDay", d);
     const fresh = !store.get("firstSeen", 0);
     if (fresh) store.set("firstSeen", Date.now());
@@ -443,7 +446,7 @@
   function view(kind, id) {
     const k = kind + ":" + id, d = today();
     const seen = store.get("viewed", {});
-    if (seen[k] === d) return;
+    if (seen[k] === d || oldServer()) return;
     Object.keys(seen).forEach((x) => { if (seen[x] !== d) delete seen[x]; });
     seen[k] = d; store.set("viewed", seen);
     beacon({ a: "view", k });
