@@ -43,7 +43,7 @@ def fetch(src):
         if not path.startswith(ROOT):
             raise ValueError("مسار غير صالح")
         return open(path, "rb").read()
-    host = ".".join((urllib.parse.urlsplit(src).hostname or "").split(".")[-2:])  # top4top.io / ibb.co
+    host = urllib.parse.urlsplit(src).hostname or ""
     if os.environ.get("THUMBS_OFFLINE"):
         raise ConnectionError("THUMBS_OFFLINE")
     if host in DEAD:
