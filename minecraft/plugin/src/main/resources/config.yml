@@ -40,6 +40,18 @@ lobby:
 
 # Password login for servers that let players without a paid account join (online-mode=false).
 # auto = on when online-mode is false. Bedrock players never need it (Xbox checks them).
+# Bedrock (Geyser) settings. AoibuCore writes them into Geyser's config on every start,
+# so you never need to edit Geyser's file. Set auto-setup to false to manage Geyser yourself.
+bedrock:
+  auto-setup: true
+  # TCP port Bedrock players type in (signaling). 0 = keep what Geyser's config already has.
+  port: 0
+  # UDP port for NetherNet. -1 = keep what Geyser's config has, 0 = same as "port".
+  webrtc-port: -1
+  # hybrid = direct joins + the external signaling service (works even when UDP is closed).
+  signaling: hybrid
+  transport: nethernet
+
 login:
   enabled: auto
   # Same device (IP) within this many minutes = logged in automatically.

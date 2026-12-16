@@ -39,6 +39,11 @@ public class AoibuCore extends JavaPlugin {
     private NamespacedKey actionKey;
 
     @Override
+    public void onLoad() {
+        net.aoibu.core.bedrock.GeyserSetup.apply(this);
+    }
+
+    @Override
     public void onEnable() {
         saveDefaultConfig();
         // add settings that are new in this version to an older config.yml
@@ -104,6 +109,7 @@ public class AoibuCore extends JavaPlugin {
         for (World w : Bukkit.getWorlds()) worlds.append(w.getName()).append(' ');
         getLogger().info("Worlds: " + worlds.toString().trim());
         getLogger().info("AoibuCore ready: lobby, SMP, SkyWars, BedWars, EggWars, Duels, SkyPvP, BoxPvP");
+        net.aoibu.core.bedrock.GeyserSetup.report(this);
     }
 
     @Override

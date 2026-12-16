@@ -3,6 +3,7 @@ version: '${version}'
 main: net.aoibu.core.AoibuCore
 api-version: '1.21'
 author: Aoibu
+loadbefore: [Geyser-Spigot]
 description: Lobby, SMP, SkyWars, BedWars, EggWars, Duels, SkyPvP and BoxPvP in one plugin.
 commands:
   lobby:
