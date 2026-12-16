@@ -46,7 +46,7 @@
 </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/app.js?v=11"></script>
+<script src="assets/js/app.js?v=12"></script>
 <script>
 (async function(){
   const A = window.Aoibu, {$, esc} = A, site = await A.siteReady, URL_ = site.endpoints.congrats;
@@ -71,7 +71,7 @@
   });
   A.glass((LG) => {
     const btn = $("#submitBtn"), host = document.createElement("div"); btn.replaceWith(host);
-    LG.action(host, { label: "إرسال التعليق", pendingLabel: "جاري الإرسال", successLabel: "وصل تعليقك", errorLabel: "ما وصل — اضغط للمحاولة", material: "tinted", className: "bg-[#2f6bff] text-white", size: "lg", resetAfter: 2600, onAction: send, onError: (err) => { if (err && err.message !== "invalid") A.toast("حدث خطأ، حاول مرة أخرى", "error"); } });
+    LG.action(host, { label: "إرسال التعليق", pendingLabel: "جاري الإرسال", successLabel: "وصل تعليقك", errorLabel: "لم يصل — اضغط لإعادة المحاولة", material: "tinted", className: "bg-[#2f6bff] text-white", size: "lg", resetAfter: 2600, onAction: send, onError: (err) => { if (err && err.message !== "invalid") A.toast("حدث خطأ، حاول مرة أخرى", "error"); } });
   });
   load();
 })();

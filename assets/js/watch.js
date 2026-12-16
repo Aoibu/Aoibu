@@ -30,7 +30,7 @@
 
   /* ---------- SEO ---------- */
   const fullTitle = `المحقق كونان ${label} مترجم${isMovie ? "" : "ة"}: ${item._title} | Aoibu`;
-  const desc = (item.story ? item.story.slice(0, 150) + "…" : `مشاهدة وتحميل ${label} من المحقق كونان مترجمة للعربية بجودة عالية — ${item._title}. ترجمة فريق اويبو.`);
+  const desc = (item.story ? item.story.slice(0, 150) + "…" : `مشاهدة وتحميل ${label} من المحقق كونان مترجمة للعربية بجودة عالية — ${item._title}. ترجمة فريق أويبو.`);
   document.title = fullTitle;
   const setMeta = (sel, attr, val) => { let m = $(sel); if (!m) { m = document.createElement("meta"); const [k, v] = sel.replace(/[\[\]"]/g, "").replace("meta", "").split("="); m.setAttribute(k, v); document.head.appendChild(m); } m.setAttribute(attr, val); };
   setMeta('meta[name="description"]', "content", desc);
@@ -66,7 +66,7 @@
             ${servers.length ? `<button class="player-cover" id="player-cover" type="button" aria-label="تشغيل ${esc(label)}">
               ${item.poster ? `<img src="${esc(item.poster)}"${item._thumb ? ` srcset="${esc(item._thumb.m)} 720w, ${esc(item.poster)} 1280w" sizes="(max-width: 1024px) 100vw, 860px"` : ""} alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
               <span class="pc-inner"><span class="play-circle">${icon("play", "fill")}</span><span class="pc-hint">اضغط للتشغيل • ${esc(servers[current].name)}</span></span>
-            </button>` : `<div class="player-cover" style="cursor:default"><span class="pc-inner"><span class="pc-hint">لا يوجد سيرفر مشاهدة — استخدم روابط التحميل بالأسفل</span></span></div>`}
+            </button>` : `<div class="player-cover" style="cursor:default"><span class="pc-inner"><span class="pc-hint">لا يوجد سيرفر مشاهدة — استخدم روابط التحميل في الأسفل</span></span></div>`}
           </div>
           ${servers.length ? `<div class="server-bar"><span class="label">${icon("server")} السيرفرات</span><div class="server-list" id="server-slot" role="group" aria-label="اختيار السيرفر">
             ${servers.map((s, i) => `<button class="server-btn" type="button" data-server="${i}" aria-pressed="${i === current}">${esc(s.name)}${s.note ? `<span class="q">${esc(s.note)}</span>` : ""}</button>`).join("")}
@@ -120,8 +120,8 @@
           <form class="comment-form" id="comment-form">
             <div class="reply-status" id="reply-status"><span>الرد على <b id="reply-name"></b></span><button type="button" class="btn btn-sm btn-ghost" id="reply-cancel">${icon("close")} إلغاء</button></div>
             <input class="input" id="c-name" maxlength="40" placeholder="الاسم (اختياري)" autocomplete="nickname">
-            <textarea class="textarea" id="c-content" maxlength="1500" placeholder="اكتب تعليقك هنا… وإذا بيه حرق فعّل «فيه حرق» تحت 🙏" required></textarea>
-            <label class="c-spoil"><input type="checkbox" id="c-spoiler"> <span>تعليقي فيه حرق 🤫 <small>— يتخفّى لحد ما أحد يضغط عليه. ولإخفاء كلمة بس: <b dir="ltr">||كلمة||</b></small></span></label>
+            <textarea class="textarea" id="c-content" maxlength="1500" placeholder="اكتب تعليقك هنا… وإن كان يتضمّن حرقاً فعّل خيار «الحرق» في الأسفل 🙏" required></textarea>
+            <label class="c-spoil"><input type="checkbox" id="c-spoiler"> <span>تعليقي يتضمّن حرقاً 🤫 <small>— يبقى مخفياً حتى يضغط عليه القارئ. ولإخفاء كلمة فقط: <b dir="ltr">||كلمة||</b></small></span></label>
             <div id="send-slot"><button class="btn btn-primary" type="submit">${icon("chat")} إرسال التعليق</button></div>
           </form>
           <div class="seg c-sort" role="radiogroup" aria-label="ترتيب التعليقات" id="c-sort" hidden><button type="button" role="radio" data-sort="best">الأفضل</button><button type="button" role="radio" data-sort="new">الأحدث</button><button type="button" role="radio" data-sort="old">الأقدم</button></div>
@@ -132,7 +132,7 @@
       <aside class="side">
         <div class="ep-list-panel">
           <div class="ep-list-head"><h3>${isMovie ? "كل الأفلام" : "قائمة الحلقات"} <small>${idx + 1} / ${list.length}</small></h3>
-            ${list.length > 8 ? `<div id="epf-slot"><label class="field">${icon("search")}<input id="ep-filter" type="search" inputmode="search" placeholder="انتقل لحلقة… (مثال: 1187)"></label></div>` : ""}
+            ${list.length > 8 ? `<div id="epf-slot"><label class="field">${icon("search")}<input id="ep-filter" type="search" inputmode="search" placeholder="انتقل إلى حلقة… (مثال: 1187)"></label></div>` : ""}
           </div>
           <div class="ep-list" id="ep-list">${list.map(epRow).join("")}</div>
         </div>
@@ -177,7 +177,7 @@
         autoFallback: servers.length > 1,
         onError: servers.length > 1 ? (auto) => {
           const n = (i + 1) % servers.length;
-          if (auto) { A.store.set("srvFail", Date.now()); A.toast(`${s.name} ما اشتغل على جهازك — حوّلناك تلقائياً إلى ${servers[n].name}`, "info"); }
+          if (auto) { A.store.set("srvFail", Date.now()); A.toast(`${s.name} لم يعمل على جهازك — تم التحويل تلقائياً إلى ${servers[n].name}`, "info"); }
           else A.toast(`تم التحويل إلى ${servers[n].name}`);
           load(n, { autoplay: true });
         } : null,
@@ -208,14 +208,14 @@
     wBtn.style.color = v ? "var(--c-success)" : "";
     $(".btn-label", wBtn).textContent = v ? "شاهدتها ✓" : "تمت المشاهدة";
     if (g.actions) g.actions.update({ items: actionItems() });
-    if (!silent) A.toast(v ? "تمت الإضافة لما شاهدته" : "أزيلت من المشاهَد", v ? "success" : undefined);
+    if (!silent) A.toast(v ? "أُضيفت إلى ما شاهدته" : "أُزيلت مما شاهدته", v ? "success" : undefined);
   }
   setWatched(A.history.isWatched(item.kind, item.id), true);
   wBtn.addEventListener("click", () => setWatched(wBtn.getAttribute("aria-pressed") !== "true"));
   /* المفضلة و«شاهدها لاحقاً» */
   const LIST_UI = {
-    fav: { btn: "#fav-btn", on: "بالمفضلة ❤️", off: "المفضلة", added: "أُضيفت للمفضلة ❤️", removed: "أُزيلت من المفضلة", color: "#ff5a7a" },
-    later: { btn: "#later-btn", on: "بقائمة لاحقاً", off: "لاحقاً", added: "أُضيفت لقائمة «شاهدها لاحقاً» 🔖", removed: "أُزيلت من «لاحقاً»", color: "#f2c14e" },
+    fav: { btn: "#fav-btn", on: "في المفضلة ❤️", off: "المفضلة", added: "أُضيفت إلى المفضلة ❤️", removed: "أُزيلت من المفضلة", color: "#ff5a7a" },
+    later: { btn: "#later-btn", on: "في قائمة «لاحقاً»", off: "لاحقاً", added: "أُضيفت إلى قائمة «شاهدها لاحقاً» 🔖", removed: "أُزيلت من «لاحقاً»", color: "#f2c14e" },
   };
   function paintList(name) {
     const u = LIST_UI[name], on = A.lists.has(name, item.kind, item.id), b = $(u.btn);
@@ -239,7 +239,7 @@
   const doShare = () => A.share(`المحقق كونان ${label}: ${item._title}`);
   const doReport = () => {
     const srv = servers[current] ? ` (السيرفر: ${servers[current].name})` : "";
-    const text = `يوجد مشكلة في ${label} من انمي المحقق كونان${srv}، يرجى الإصلاح.\n${location.href}`;
+    const text = `توجد مشكلة في ${label} من أنمي المحقق كونان${srv}، يُرجى إصلاحها.\n${location.href}`;
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&screen_name=${encodeURIComponent(site.reportTo || "TheConanSign")}`, "_blank", "noopener");
   };
   $("#theater-btn").addEventListener("click", toggleTheater);
@@ -286,7 +286,7 @@
     avgEl.hidden = false;
     avgEl.innerHTML = `<b>${(r[0] / r[1]).toFixed(1)}</b><span class="st">★</span><small>${r[1]} ${r[1] === 1 ? "تقييم" : r[1] <= 10 ? "تقييمات" : "تقييم"}</small>`;
   }
-  const mineText = (n) => `تقييمك: ${n}/5 — تقدر تغيّره بأي وقت`;
+  const mineText = (n) => `تقييمك: ${n}/5 — يمكنك تغييره في أي وقت`;
   if (mine) { paint(mine); msg.textContent = newSystem ? mineText(mine) : `قيّمتها ${mine}/5 — شكراً لك!`; }
   if (newSystem) A.ratings.all().then((m) => showAvg(m[item.kind + ":" + item.id]));
   stars.forEach((s) => {
@@ -306,7 +306,7 @@
             const r2 = A.store.get("rated", {}); r2[item.kind + ":" + item.id] = n; A.store.set("rated", r2);
           }
         } else {
-          if (mine) return A.toast("سبق وقيّمت هذه الحلقة");
+          if (mine) return A.toast("لقد قيّمت هذه الحلقة سابقاً");
           if (ep.rating) await fetch(`${ep.rating}?episode=${encodeURIComponent(item.id)}&rating=${n}`, { method: "POST", mode: "no-cors" });
           const r2 = A.store.get("rated", {}); r2[item.kind + ":" + item.id] = n; A.store.set("rated", r2);
         }
@@ -349,8 +349,8 @@
     let t = String(text || "");
     const full = SPOIL.test(t);
     if (full) t = t.replace(SPOIL, "");
-    const inner = esc(t).replace(/\|\|([\s\S]+?)\|\|/g, (_, x) => `<span class="spoil" role="button" tabindex="0" title="اضغط حتى تشوف">${x}</span>`);
-    return full ? `<div class="spoil-box" role="button" tabindex="0"><span class="spoil-cover">${icon("eye")} فيه حرق — اضغط حتى تشوف</span><div class="spoil-text">${inner}</div></div>` : inner;
+    const inner = esc(t).replace(/\|\|([\s\S]+?)\|\|/g, (_, x) => `<span class="spoil" role="button" tabindex="0" title="اضغط للإظهار">${x}</span>`);
+    return full ? `<div class="spoil-box" role="button" tabindex="0"><span class="spoil-cover">${icon("eye")} يتضمّن حرقاً — اضغط للإظهار</span><div class="spoil-text">${inner}</div></div>` : inner;
   };
   let cData = [], cSort = A.store.get("cSort", "best"), cShown = 8;
   const score = (c) => (+c.likes || 0) * 2 + c.children.length + c.children.reduce((a, x) => a + (+x.likes || 0), 0) * 0.5;
@@ -453,7 +453,7 @@
     g.actions = LG.group($("#actions-slot"), { ariaLabel: `أدوات ${kindWord}`, size: "md", material: "clear", items: actionItems() });
     LG.action($("#send-slot"), { label: "إرسال التعليق", pendingLabel: "جاري الإرسال", successLabel: "تم النشر", errorLabel: "تعذّر الإرسال — اضغط مجدداً", material: "tinted", className: "bg-[#2f6bff] text-white", size: "md", resetAfter: 2200, onAction: sendComment, onError: (err) => { if (err && err.message !== "empty") A.toast("فشل الإرسال، حاول مرة أخرى", "error"); } });
     const epf = $("#epf-slot");
-    if (epf) LG.input(epf, { placeholder: "انتقل لحلقة… (مثال: 1187)", ariaLabel: "البحث في القائمة", start: icon("search"), size: "md", inputMode: "search", clearLabel: "مسح", onChange: filterRows, onEnter: goFirst });
+    if (epf) LG.input(epf, { placeholder: "انتقل إلى حلقة… (مثال: 1187)", ariaLabel: "البحث في القائمة", start: icon("search"), size: "md", inputMode: "search", clearLabel: "مسح", onChange: filterRows, onEnter: goFirst });
   });
   if ("IntersectionObserver" in window) {
     const ob = new IntersectionObserver((en) => { if (en[0].isIntersecting) { ob.disconnect(); fetchComments(); } }, { rootMargin: "400px" });

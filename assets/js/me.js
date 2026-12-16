@@ -15,15 +15,15 @@
 
   const state = { tab: A.qs("tab") || "fav" };
   const TABS = {
-    fav: { label: "المفضلة", icon: "heart", empty: "ما عندك مفضلة بعد — اضغط ❤️ بصفحة أي حلقة أو فيلم حتى تنضاف هنا." },
-    later: { label: "شاهدها لاحقاً", icon: "bookmark", empty: "قائمتك فارغة — اضغط 🔖 «لاحقاً» بصفحة أي حلقة حتى تتذكرها." },
-    continue: { label: "تابع المشاهدة", icon: "clock", empty: "ما بدأت مشاهدة شي بعد على هذا الجهاز." },
-    watched: { label: "شاهدتها", icon: "check", empty: "لسه ما علّمت أي حلقة «شاهدتها»." },
+    fav: { label: "المفضلة", icon: "heart", empty: "لا توجد عناصر في مفضلتك بعد — اضغط ❤️ في صفحة أي حلقة أو فيلم لإضافتها هنا." },
+    later: { label: "شاهدها لاحقاً", icon: "bookmark", empty: "قائمتك فارغة — اضغط 🔖 «لاحقاً» في صفحة أي حلقة لحفظها هنا." },
+    continue: { label: "تابع المشاهدة", icon: "clock", empty: "لم تبدأ مشاهدة أي شيء بعد على هذا الجهاز." },
+    watched: { label: "شاهدتها", icon: "check", empty: "لم تُعلِّم أي حلقة بأنك «شاهدتها» بعد." },
   };
 
   root.innerHTML = `
     <section class="me-hero"><div class="container">
-      <div><h1>مكتبتي</h1><p>كل شي يخصك بمكان واحد: المفضلة، اللي تريد تشوفه لاحقاً، وإحصائيات مشاهدتك. محفوظة على جهازك، وتقدر تزامنها مع أجهزتك الثانية.</p></div>
+      <div><h1>مكتبتي</h1><p>كل ما يخصك في مكان واحد: المفضلة، وما تريد مشاهدته لاحقاً، وإحصائيات مشاهدتك. البيانات محفوظة على جهازك، ويمكنك مزامنتها مع أجهزتك الأخرى.</p></div>
       <a class="me-sync-chip" id="sync-chip" href="#sync"></a>
     </div></section>
     <section class="container"><div class="stats" id="stats"></div></section>
@@ -93,7 +93,7 @@
       <div class="stat">${icon("flame")}<b>${s.streak} <small>${s.streak === 1 ? "يوم" : "أيام"}</small></b><span>أيام متتالية</span></div>
       <div class="stat">${icon("film")}<b>${s.movies} <small>من ${s.totalMovies}</small></b><span>أفلام شاهدتها</span></div>
       <div class="stat">${icon("book")}<b>${s.manga}</b><span>فصول مانجا فتحتها</span></div>
-      <div class="badges">${BADGES.map(([e, t, ok]) => `<span class="ach ${ok ? "is-on" : ""}" title="${ok ? "حصلت عليها" : "لسه"}"><i>${e}</i>${t}</span>`).join("")}</div>`;
+      <div class="badges">${BADGES.map(([e, t, ok]) => `<span class="ach ${ok ? "is-on" : ""}" title="${ok ? "حصلت عليها" : "لم تحصل عليها بعد"}"><i>${e}</i>${t}</span>`).join("")}</div>`;
   }
 
   /* ---------------- القوائم ---------------- */
@@ -101,7 +101,7 @@
     if (tab === "continue") {
       const pos = A.store.get("pos", {});
       const seen = new Set();
-      return A.history.list().map((h) => byKey.get(h.kind + ":" + h.id)).filter((x) => x && !seen.has(x) && seen.add(x) && !A.history.isWatched(x.kind, x.id)).map((x) => ({ it: x, note: pos[x.kind + ":" + x.id] ? `تكمل من ${fmtT(pos[x.kind + ":" + x.id])}` : "" }));
+      return A.history.list().map((h) => byKey.get(h.kind + ":" + h.id)).filter((x) => x && !seen.has(x) && seen.add(x) && !A.history.isWatched(x.kind, x.id)).map((x) => ({ it: x, note: pos[x.kind + ":" + x.id] ? `تابع من ${fmtT(pos[x.kind + ":" + x.id])}` : "" }));
     }
     return A.lists.items(tab).map((w) => ({ it: byKey.get(w.key), t: w.t })).filter((x) => x.it);
   }
@@ -156,15 +156,15 @@
       serverOk = !!(si && si.api >= 2 && si.clientId);
     }
     if (!serverOk) {
-      box.innerHTML = head + `<p class="muted">المزامنة غير متاحة حالياً — تحتاج تحديث «خادم أويبو» من صاحب الموقع.</p>`;
+      box.innerHTML = head + `<p class="muted">المزامنة غير متاحة حالياً — يتطلب ذلك تحديث «خادم أويبو» من قِبل إدارة الموقع.</p>`;
       return;
     }
     if (linked) {
       box.innerHTML = head + `<p class="ok-line">${icon("check")} مربوطة بحساب Google ${info.devices > 1 ? `• <b>${info.devices}</b> أجهزة` : ""}</p>
-        <p class="muted">المفضلة، لاحقاً، اللي شاهدته، ومكان توقفك — تتزامن تلقائياً. آخر مزامنة: ${esc(ago(info.at)) || "—"}</p>
+        <p class="muted">المفضلة، وقائمة «لاحقاً»، وما شاهدته، وموضع توقفك — تُزامَن تلقائياً. آخر مزامنة: ${esc(ago(info.at)) || "—"}</p>
         <div class="me-actions"><button class="btn btn-primary btn-sm" type="button" data-act="sync-now">${icon("sync")} زامن الآن</button><button class="btn btn-sm btn-ghost" type="button" data-act="unlink">إيقاف على هذا الجهاز</button></div>`;
     } else {
-      box.innerHTML = head + `<p class="muted">سجّل دخول بحساب Google مرة وحدة، وكمّل مشاهدتك من أي جهاز: الهاتف، الآيباد أو الكمبيوتر. ما نشوف بريدك ولا نحفظه — بس رقم مشفّر يربط أجهزتك.</p>
+      box.innerHTML = head + `<p class="muted">سجّل الدخول بحساب Google مرة واحدة، وتابع مشاهدتك من أي جهاز: الهاتف أو الآيباد أو الحاسوب. لا نطّلع على بريدك ولا نحفظه — نستخدم فقط معرّفاً مشفّراً يربط أجهزتك.</p>
         <div class="me-actions"><button class="btn btn-primary g-btn" type="button" data-act="link" disabled>${GOOGLE} ربط بحساب Google</button></div>`;
       A.gauth.prepare().then(() => { const b = $('[data-act="link"]', box); if (b) b.disabled = false; }).catch(() => {
         const b = $('[data-act="link"]', box); if (b) { b.disabled = false; b.dataset.retry = "1"; }
@@ -178,18 +178,18 @@
     const act = b.dataset.act;
     if (act === "link") {
       if (b.dataset.retry || !A.gauth.ready()) {
-        A.toast("لحظة… نجهّز تسجيل الدخول", "info");
-        A.gauth.prepare().then(() => { delete b.dataset.retry; A.toast("اضغط الزر مرة ثانية", "info"); }).catch(() => A.toast("تعذّر تحميل تسجيل دخول Google — تأكد من الإنترنت", "error"));
+        A.toast("لحظة… جارٍ تجهيز تسجيل الدخول", "info");
+        A.gauth.prepare().then(() => { delete b.dataset.retry; A.toast("اضغط الزر مرة أخرى", "info"); }).catch(() => A.toast("تعذّر تحميل تسجيل دخول Google — تأكد من الإنترنت", "error"));
         return;
       }
       b.disabled = true;
       try {
         const r = await A.sync.link();
-        A.toast(r.devices > 1 ? `تم الربط ✓ — جمعنا مكتبتك من ${r.devices} أجهزة` : "تم الربط ✓ — مكتبتك صارت محفوظة بحسابك", "success");
+        A.toast(r.devices > 1 ? `تم الربط ✓ — جُمعت مكتبتك من ${r.devices} أجهزة` : "تم الربط ✓ — أصبحت مكتبتك محفوظة في حسابك", "success");
       } catch (err) {
         b.disabled = false;
         const m = String(err.message || "");
-        A.toast(m === "popup_failed_to_open" ? "المتصفح منع نافذة Google — اسمح بالنوافذ المنبثقة" : /denied|cancel|popup_closed/.test(m) ? "تم إلغاء تسجيل الدخول" : "تعذّر الربط — حاول مرة ثانية", "warning");
+        A.toast(m === "popup_failed_to_open" ? "المتصفح منع نافذة Google — اسمح بالنوافذ المنبثقة" : /denied|cancel|popup_closed/.test(m) ? "تم إلغاء تسجيل الدخول" : "تعذّر الربط — حاول مرة أخرى", "warning");
       }
       renderAll();
     } else if (act === "sync-now") {
@@ -198,7 +198,7 @@
       renderAll();
     } else if (act === "unlink") {
       await A.sync.unlink();
-      A.toast("أوقفنا المزامنة على هذا الجهاز (مكتبتك تبقى محفوظة عليه)");
+      A.toast("أُوقفت المزامنة على هذا الجهاز (تبقى مكتبتك محفوظة عليه)");
       renderSync();
     }
   });
@@ -209,11 +209,11 @@
     const st = await A.push.state();
     const head = `<h2 class="panel-title">${icon("bell")} إشعارات الحلقات الجديدة</h2>`;
     const views = {
-      install: `<p class="muted">على الآيفون والآيباد، الإشعارات تشتغل بعد ما تضيف الموقع للشاشة الرئيسية:</p>
-        <ol class="steps-ios"><li>اضغط زر <b>المشاركة</b> <span class="ios-share" aria-hidden="true">⬆︎</span> بأسفل Safari</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح أويبو من أيقونته، وارجع لهاي الصفحة وفعّل الإشعارات 🔔</li></ol>`,
-      unsupported: `<p class="muted">متصفحك الحالي ما يدعم الإشعارات. جرّب Chrome أو Safari الحديث.</p>`,
-      denied: `<p class="muted">رفضت الإشعارات من قبل. فعّلها من إعدادات المتصفح ← إعدادات الموقع ← الإشعارات، وبعدها ارجع هنا.</p>`,
-      off: `<p class="muted">خلي أويبو يبلغك أول ما تنزل حلقة أو فيلم أو فصل جديد — بدون حساب وبدون إزعاج.</p>
+      install: `<p class="muted">على الآيفون والآيباد، تعمل الإشعارات بعد إضافة الموقع إلى الشاشة الرئيسية:</p>
+        <ol class="steps-ios"><li>اضغط زر <b>المشاركة</b> <span class="ios-share" aria-hidden="true">⬆︎</span> أسفل متصفح Safari</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح أويبو من أيقونته، ثم عُد إلى هذه الصفحة وفعّل الإشعارات 🔔</li></ol>`,
+      unsupported: `<p class="muted">متصفحك الحالي لا يدعم الإشعارات. جرّب إصداراً حديثاً من Chrome أو Safari.</p>`,
+      denied: `<p class="muted">لقد رفضت الإشعارات سابقاً. فعّلها من إعدادات المتصفح ← إعدادات الموقع ← الإشعارات، ثم عُد إلى هنا.</p>`,
+      off: `<p class="muted">دع أويبو يُعلمك فور صدور حلقة أو فيلم أو فصل جديد — دون حساب ودون إزعاج.</p>
         <div class="me-actions"><button class="btn btn-primary" type="button" data-act="on">${icon("bell")} فعّل الإشعارات</button></div>`,
       on: `<p class="ok-line">${icon("check")} الإشعارات مفعّلة على هذا الجهاز</p>
         <div class="me-actions"><button class="btn btn-sm" type="button" data-act="test">إرسال إشعار تجريبي</button><button class="btn btn-sm btn-ghost" type="button" data-act="off">إيقاف</button></div>`,
@@ -227,11 +227,11 @@
     const act = b.dataset.act;
     try {
       if (act === "on") { await A.push.enable(); A.toast("تم تفعيل الإشعارات 🔔", "success"); }
-      if (act === "off") { await A.push.disable(); A.toast("أوقفنا الإشعارات"); }
-      if (act === "test") { await A.push.test(); A.toast("أرسلنا إشعار تجريبي — راح يوصلك خلال ثواني", "success"); }
+      if (act === "off") { await A.push.disable(); A.toast("أُوقفت الإشعارات"); }
+      if (act === "test") { await A.push.test(); A.toast("أُرسل إشعار تجريبي — سيصلك خلال ثوانٍ", "success"); }
     } catch (err) {
       const m = String(err.message || "");
-      A.toast(m === "denied" ? "ما سمحت بالإشعارات" : m === "old-server" ? "الإشعارات تحتاج تحديث خادم أويبو من صاحب الموقع" : m === "wait" ? "انتظر دقيقة قبل التجربة مرة ثانية" : "تعذّر — حاول مرة ثانية", "warning");
+      A.toast(m === "denied" ? "لم تسمح بالإشعارات" : m === "old-server" ? "تتطلب الإشعارات تحديث خادم أويبو من قِبل إدارة الموقع" : m === "wait" ? "انتظر دقيقة قبل إعادة التجربة" : "تعذّر ذلك — حاول مرة أخرى", "warning");
     }
     renderNotify();
   });
@@ -247,11 +247,11 @@
     box.innerHTML = `<h2 class="panel-title">${icon("gear")} الإعدادات</h2>
       <div class="set-row"><div><b>مظهر الزجاج</b><small>${why ? `الآن: <b>الوضع الخفيف ⚡</b> — ${esc(A.LITE_WHY[why] || "")}` : "الآن: <b>زجاج سائل كامل ✨</b>"}</small></div>
         ${seg("glass", mode, [["auto", "تلقائي"], ["full", "زجاج كامل"], ["lite", "خفيف ⚡"]])}</div>
-      <div class="set-row"><div><b>تشغيل الحلقة التالية تلقائياً</b><small>بعد نهاية الحلقة بـ 10 ثواني (بمشغّل أويبو)</small></div>
+      <div class="set-row"><div><b>تشغيل الحلقة التالية تلقائياً</b><small>بعد 10 ثوانٍ من نهاية الحلقة (في مشغّل أويبو)</small></div>
         ${seg("autonext", auto ? "on" : "off", [["on", "مفعّل"], ["off", "متوقف"]])}</div>
       <div class="set-row"><div><b>المظهر</b><small>ليلي أو نهاري</small></div>
         ${seg("theme", theme, [["dark", "ليلي 🌙"], ["light", "نهاري ☀️"]])}</div>
-      <div class="set-row"><div><b>مسح بياناتي</b><small>يمسح سجل المشاهدة والمفضلة والإحصائيات من هذا الجهاز${A.sync.linked() ? " (ونوقف المزامنة عليه، ونسختك بحساب Google تبقى محفوظة)" : ""}</small></div>
+      <div class="set-row"><div><b>مسح بياناتي</b><small>يمسح سجل المشاهدة والمفضلة والإحصائيات من هذا الجهاز${A.sync.linked() ? " (وتُوقَف المزامنة عليه، وتبقى نسختك في حساب Google محفوظة)" : ""}</small></div>
         <button class="btn btn-sm btn-ghost" type="button" data-act="wipe">${icon("trash")} مسح</button></div>`;
   }
   $("#settings").addEventListener("click", async (e) => {
@@ -261,7 +261,7 @@
       if (seg === "glass") {
         if (v === A.glassMode.get()) return;
         A.glassMode.set(v);
-        A.toast("تم ✓ — نعيد تحميل الصفحة حتى يتطبق", "success");
+        A.toast("تم ✓ — ستُعاد تحميل الصفحة لتطبيق التغيير", "success");
         setTimeout(() => location.reload(), 700);
         return;
       }
@@ -276,7 +276,7 @@
     }
     const w = e.target.closest('[data-act="wipe"]');
     if (w) {
-      if (!confirm("أكيد تريد تمسح سجل المشاهدة والمفضلة والإحصائيات من هذا الجهاز؟")) return;
+      if (!confirm("هل أنت متأكد من مسح سجل المشاهدة والمفضلة والإحصائيات من هذا الجهاز؟")) return;
       if (A.sync.linked()) await A.sync.unlink();
       ["fav", "later", "watched", "wt", "days", "pos", "posAt"].forEach((k) => A.store.set(k, {}));
       A.store.set("history", []);

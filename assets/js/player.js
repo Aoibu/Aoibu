@@ -55,7 +55,7 @@
       <div class="ap-ripple ap-ripple-r" aria-hidden="true">${I.fwd}<b>+10</b></div>
       <div class="ap-top" dir="rtl"><span class="ap-title" dir="rtl">${esc(o.title || "")}</span><span class="ap-badge" dir="rtl">${esc(o.badge || "")}</span></div>
       <button class="ap-big" type="button" aria-label="تشغيل">${I.play}</button>
-      <div class="ap-card ap-resume" dir="rtl" hidden><span>كمّلنا من حيث توقفت <b class="ap-resume-at"></b></span><div><button type="button" class="ap-pill" data-act="restart">${I.retry} من البداية</button></div></div>
+      <div class="ap-card ap-resume" dir="rtl" hidden><span>استُؤنفت المشاهدة من حيث توقفت <b class="ap-resume-at"></b></span><div><button type="button" class="ap-pill" data-act="restart">${I.retry} من البداية</button></div></div>
       <div class="ap-card ap-next" dir="rtl" hidden><span class="ap-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="ap-ring-fill" cx="18" cy="18" r="16" pathLength="100"/></svg><b class="ap-count">10</b></span><small class="ap-next-when">التالي خلال <b class="ap-count2">10</b> ثوانٍ</small><strong class="ap-next-title"></strong><div><button type="button" class="ap-pill is-main" data-act="next">شغّل الآن</button><button type="button" class="ap-pill ap-stay" data-act="stay">إلغاء</button></div></div>
       <div class="ap-card ap-error" dir="rtl" hidden><strong>تعذّر تشغيل الفيديو من هذا السيرفر</strong><small class="ap-error-msg">قد يكون الرابط محذوفاً أو الاتصال ضعيفاً.</small><div><button type="button" class="ap-pill" data-act="retry">${I.retry} إعادة المحاولة</button>${o.onError ? `<button type="button" class="ap-pill is-main" data-act="other">جرّب سيرفر آخر</button>` : ""}</div></div>
       <div class="ap-bar">

@@ -313,7 +313,7 @@
   /* معلومات الخادم (مفتاح الإشعارات، معرّف Google) — تُحفظ 6 ساعات */
   async function serverInfo(force) {
     const c = store.get("srvInfo", null);
-    if (!force && c && c.at > Date.now() - (c.api >= 2 ? 6 * 3600e3 : 10 * 60e3) && c.url === ENDPOINT) return c; // الخادم القديم: نعيد الفحص كل 10 دقائق حتى نلقط التحديث
+    if (!force && c && c.at > Date.now() - (c.api >= 2 ? 6 * 3600e3 : 10 * 60e3) && c.url === ENDPOINT) return c; // الخادم القديم: نعيد الفحص كل 10 دقائق لالتقاط التحديث
     if (!ENDPOINT) return null;
     try {
       const j = await (await fetch(`${ENDPOINT}?d=${encodeURIComponent(deviceId())}&t=${Date.now()}`)).json();
@@ -437,7 +437,7 @@
     const d = today();
     if (store.get("hitDay", "") === d) return;
     const si = await serverInfo();
-    if (!si || si.api < 2) return; // الخادم القديم ما يحسب الزيارات
+    if (!si || si.api < 2) return; // الخادم القديم لا يحسب الزيارات
     store.set("hitDay", d);
     const fresh = !store.get("firstSeen", 0);
     if (fresh) store.set("firstSeen", Date.now());
@@ -569,11 +569,11 @@
   /* ---------------- الوضع الخفيف ----------------
      مكتبة الزجاج السائل (~800KB) تُحمَّل فقط على الأجهزة القوية.
      الأجهزة الضعيفة / وضع توفير الطاقة / توفير البيانات → «وضع خفيف»: ضبابية CSS فقط (أسرع بكثير).
-     المشاهد يقدر يغيّرها من صفحة «مكتبتي ← الإعدادات». */
+     يمكن للمشاهد تغييرها من صفحة «مكتبتي ← الإعدادات». */
   const LG_VER = "10";
   const LITE_WHY = {
-    manual: "اخترت الوضع الخفيف بنفسك",
-    motion: "إعداد «تقليل الحركة» أو «تقليل الشفافية» مفعّل بجهازك",
+    manual: "اخترت الوضع الخفيف يدوياً",
+    motion: "إعداد «تقليل الحركة» أو «تقليل الشفافية» مفعّل في جهازك",
     data: "وضع توفير البيانات مفعّل أو الإنترنت بطيء",
     memory: "ذاكرة جهازك محدودة",
     cpu: "معالج جهازك محدود",
@@ -800,8 +800,8 @@
     }, 1200);
     window.addEventListener("pagehide", sync.flush);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync.flush(); else if (sync.linked()) sync.run().catch(() => {}); });
-    window.addEventListener("offline", () => toast("أنت غير متصل بالإنترنت — نعرض لك النسخة المحفوظة", "warning"));
-    window.addEventListener("online", () => toast("رجع الاتصال ✓", "success"));
+    window.addEventListener("offline", () => toast("أنت غير متصل بالإنترنت — تُعرض لك النسخة المحفوظة", "warning"));
+    window.addEventListener("online", () => toast("عاد الاتصال ✓", "success"));
     return site;
   }
 

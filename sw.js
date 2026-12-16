@@ -1,7 +1,7 @@
 /* Aoibu — Service Worker
-   1) يخلي الموقع يفتح بسرعة وحتى بدون إنترنت (يحفظ الصفحات والبيانات والصور اللي فتحتها).
+   1) يجعل الموقع يفتح بسرعة حتى دون اتصال بالإنترنت (يحفظ الصفحات والبيانات والصور التي فُتحت).
    2) يستقبل إشعارات «حلقة جديدة» ويعرضها.
-   الصفحات والبيانات: من الإنترنت أولاً (حتى تبقى محدّثة)، وإذا ماكو نت → النسخة المحفوظة.
+   الصفحات والبيانات: من الإنترنت أولاً (لتبقى محدّثة)، وعند انقطاع الاتصال → النسخة المحفوظة.
    ملفات التصميم والصور: من المحفوظ أولاً (أسرع)، وتتحدث بالخلفية. */
 const VERSION = "aoibu-v1";
 const SHELL = `${VERSION}-shell`;
@@ -54,7 +54,7 @@ async function networkFirst(req, cacheName, preload) {
     const hit = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));
     if (hit) { net.catch(() => {}); return hit; }
     try {
-      return await net; // ماكو نسخة محفوظة: ننتظر الإنترنت حتى لو بطيء
+      return await net; // لا توجد نسخة محفوظة: ننتظر الشبكة ولو كانت بطيئة
     } catch (err2) {
       if (req.mode === "navigate") {
         const home = (await cache.match("index.html")) || (await cache.match("./"));
@@ -109,7 +109,7 @@ self.addEventListener("fetch", (e) => {
 });
 
 /* ---------------- الإشعارات ----------------
-   الخادم يرسل «تنبيه» فارغ (بدون محتوى)، وإحنا نجيب آخر الإضافات من الموقع ونعرضها. */
+   الخادم يرسل «تنبيه» فارغ (بدون محتوى)، ونحن نجلب آخر الإضافات من الموقع ونعرضها. */
 self.addEventListener("push", (e) => {
   e.waitUntil((async () => {
     let item = null, more = 0;
@@ -121,7 +121,7 @@ self.addEventListener("push", (e) => {
       if (item) more = items.filter((x) => x !== item && x.date && x.date === item.date).length;
     } catch (err) { /* بدون نت */ }
     const title = item ? `${item.label} — جديد على أويبو 🔔` : "إضافة جديدة على أويبو 🔔";
-    const body = item ? `${item.title}${more ? `\n+ ${more} ${more === 1 ? "إضافة أخرى" : "إضافات أخرى"} اليوم` : ""}` : "اضغط حتى تشوف آخر الإضافات";
+    const body = item ? `${item.title}${more ? `\n+ ${more} ${more === 1 ? "إضافة أخرى" : "إضافات أخرى"} اليوم` : ""}` : "اضغط لعرض آخر الإضافات";
     await self.registration.showNotification(title, {
       body,
       icon: "assets/img/icon-192.png",

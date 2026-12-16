@@ -82,13 +82,13 @@
       rail("continue", "تابع من حيث توقفت", "آخر ما شاهدته", hist, hist.length > 4 ? "me.html?tab=continue" : "") +
       rail("favs", `${icon("heart", "fill")} مفضلتك`, "", fromList("fav"), "me.html?tab=fav") +
       rail("later", `${icon("bookmark")} شاهدها لاحقاً`, "", fromList("later"), "me.html?tab=later") +
-      rail("latest", "أحدث الإضافات", "آخر ما أضافه فريق اويبو", latest, "./?tab=episodes&sort=added#library") +
+      rail("latest", "أحدث الإضافات", "آخر ما أضافه فريق أويبو", latest, "./?tab=episodes&sort=added#library") +
       `<div id="top-rated"></div>`;
     wireRails($("#rails"));
     renderTopRated();
   }
 
-  /* الأعلى تقييماً: متوسط «مرجّح» حتى ما تتصدر حلقة عندها تقييم واحد 5/5 */
+  /* الأعلى تقييماً: متوسط «مرجّح» كي لا تتصدر حلقة لديها تقييم واحد 5/5 */
   let ratingsMap = null;
   async function renderTopRated() {
     if (!A.apiReady()) return;
@@ -115,19 +115,19 @@
     if (f === "sync" || f === "fav" || f === "later") { renderRails(); A.reveal($("#rails")); }
   });
 
-  /* ---------- تنبيه الإشعارات (مرة وحدة، وتقدر تسكّره) ---------- */
+  /* ---------- تنبيه الإشعارات (مرة واحدة، ويمكن إغلاقه) ---------- */
   (async () => {
     const off = A.store.get("nudgeOff", 0);
     if (off && Date.now() - off < 45 * 864e5) return;
-    if (A.history.list().length < 2) return; // بس للي رجعوا للموقع أكثر من مرة
+    if (A.history.list().length < 2) return; // فقط لمن عاد إلى الموقع أكثر من مرة
     const si = await A.serverInfo().catch(() => null);
-    if (!si || !si.vapid) return; // الخادم ما محدّث بعد
+    if (!si || !si.vapid) return; // الخادم غير محدَّث بعد
     const st = await A.push.state().catch(() => "unsupported");
     if (st !== "off" && st !== "install") return;
     const box = document.createElement("div");
     box.className = "container section";
     box.style.paddingBottom = "0";
-    box.innerHTML = `<div class="nudge reveal">${icon("bell")}<div><b>${st === "install" ? "تريد إشعار أول ما تنزل حلقة جديدة؟" : "خلّي أويبو يبلغك بالحلقات الجديدة 🔔"}</b><small>${st === "install" ? "أضف الموقع للشاشة الرئيسية وفعّل الإشعارات من «مكتبتي»" : "إشعار وحدة بس لما تنزل حلقة أو فيلم أو فصل — بدون إزعاج"}</small></div>
+    box.innerHTML = `<div class="nudge reveal">${icon("bell")}<div><b>${st === "install" ? "هل تريد إشعاراً فور صدور حلقة جديدة؟" : "دع أويبو يُعلمك بالحلقات الجديدة 🔔"}</b><small>${st === "install" ? "أضف الموقع إلى الشاشة الرئيسية وفعّل الإشعارات من «مكتبتي»" : "إشعار واحد فقط عند صدور حلقة أو فيلم أو فصل — دون إزعاج"}</small></div>
       ${st === "install" ? `<a class="btn btn-sm btn-primary" href="me.html#notify">الطريقة</a>` : `<button class="btn btn-sm btn-primary" type="button" data-nudge="on">فعّل</button>`}
       <button class="icon-btn" type="button" data-nudge="x" aria-label="إغلاق">${icon("close")}</button></div>`;
     $("#rails").before(box);
@@ -139,7 +139,7 @@
       if (b.dataset.nudge === "x") return hide();
       b.disabled = true;
       try { await A.push.enable(); A.toast("تم تفعيل الإشعارات 🔔", "success"); box.hidden = true; }
-      catch (err) { A.toast(err.message === "denied" ? "ما سمحت بالإشعارات — تقدر تفعّلها بعدين من «مكتبتي»" : "تعذّر التفعيل حالياً — جرّب من صفحة «مكتبتي»", "warning"); hide(); }
+      catch (err) { A.toast(err.message === "denied" ? "لم تسمح بالإشعارات — يمكنك تفعيلها لاحقاً من «مكتبتي»" : "تعذّر التفعيل حالياً — جرّب من صفحة «مكتبتي»", "warning"); hide(); }
     });
   })();
 

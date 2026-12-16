@@ -109,7 +109,7 @@
         <div style="flex:1;min-width:0"><b>متصل بـ GitHub ✓</b><span>@${esc(me.login)} — المستودع ${esc(cfg.owner)}/${esc(cfg.repo)}</span></div>
         <button class="btn btn-sm btn-ghost" type="button" id="logout">${icon("close")} قطع الاتصال</button></div>`;
       $("#logout").onclick = async () => {
-        if (!(await ask({ title: "قطع الاتصال بـ GitHub؟", description: "سيُحذف المفتاح من هذا الجهاز، وتحتاج تلصقه من جديد للنشر.", confirmLabel: "قطع الاتصال", cancelLabel: "إلغاء" }))) return;
+        if (!(await ask({ title: "قطع الاتصال بـ GitHub؟", description: "سيُحذف المفتاح من هذا الجهاز، وستحتاج إلى لصقه من جديد للنشر.", confirmLabel: "قطع الاتصال", cancelLabel: "إلغاء" }))) return;
         cfg.token = ""; saveCfg(); me = null; renderConn(); update();
       };
       return;
@@ -117,9 +117,9 @@
     connBox.innerHTML = `<section class="panel setup" style="margin-top:0">
       <h2 class="panel-title">🔑 ربط اللوحة بـ GitHub (مرة واحدة فقط)</h2>
       ${err ? `<div class="status err" style="margin-bottom:12px">${esc(err)}</div>` : ""}
-      <p style="color:var(--text-2);font-size:14px;margin-bottom:10px">حتى يقدر زر «نشر» يضيف الحلقات للموقع، يحتاج مفتاح (Token) من حسابك. سوّه مرة وحدة من الجوال:</p>
+      <p style="color:var(--text-2);font-size:14px;margin-bottom:10px">لكي يتمكّن زر «نشر» من إضافة الحلقات إلى الموقع، يحتاج إلى مفتاح (Token) من حسابك. أنشئه مرة واحدة من الجوال:</p>
       <ol class="steps">
-        <li>افتح هذا الرابط وأنت مسجّل دخول: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">إنشاء مفتاح جديد ↗</a></li>
+        <li>افتح هذا الرابط بعد تسجيل الدخول: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">إنشاء مفتاح جديد ↗</a></li>
         <li><b>Token name:</b> اكتب <code dir="ltr">Aoibu Admin</code> — و <b>Expiration:</b> اختر المدة (مثلاً 1 year).</li>
         <li><b>Resource owner:</b> اختر <code dir="ltr">${esc(cfg.owner)}</code>.</li>
         <li><b>Repository access:</b> اختر <b>Only select repositories</b> ثم المستودع <code dir="ltr">${esc(cfg.owner)}/${esc(cfg.repo)}</code>.</li>
@@ -136,7 +136,7 @@
           </div></details>
         <button class="btn btn-primary" type="button" id="token-save">حفظ وتجربة الاتصال</button>
       </div>
-      <p class="hint">🔒 المفتاح يُحفظ في متصفح هذا الجهاز فقط ولا يُرسل لأي مكان غير GitHub. لا تشاركه مع أحد ولا تصوّره. تقدر تلغيه أي وقت من نفس صفحة GitHub.</p>
+      <p class="hint">🔒 يُحفظ المفتاح في متصفح هذا الجهاز فقط، ولا يُرسل إلى أي جهة سوى GitHub. لا تشاركه مع أحد ولا تلتقط له صورة. يمكنك إلغاؤه في أي وقت من صفحة GitHub نفسها.</p>
     </section>`;
     $("#token-save").onclick = async () => {
       const t = $("#token-in").value.trim();
@@ -202,7 +202,7 @@
   }
   async function chooseKind(k) {
     if (k === kind) return;
-    if (editing && !(await ask({ title: "إلغاء التعديل الحالي؟", description: "التغييرات اللي ما نشرتها راح تضيع.", confirmLabel: "إلغاء التعديل", cancelLabel: "متابعة التعديل", destructive: true }))) { if (g.kind) g.kind.update({ value: kind }); return; }
+    if (editing && !(await ask({ title: "إلغاء التعديل الحالي؟", description: "ستضيع التغييرات التي لم تنشرها.", confirmLabel: "إلغاء التعديل", cancelLabel: "متابعة التعديل", destructive: true }))) { if (g.kind) g.kind.update({ value: kind }); return; }
     editing = null; setKind(k);
   }
   $("#kind-tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-k]"); if (t) chooseKind(t.dataset.k); });
@@ -245,8 +245,8 @@
     $("#mirror-wrap").hidden = has; $(".own-or", form).hidden = has;
     if (g.mirror) g.mirror.update({ checked: F("mirror").checked });
     if (has) return status("");
-    if (ownState === "auto") status("⏳ جاري نسخ هذه الحلقة لسيرفر أويبو… (تظهر تلقائياً بالموقع لما تجهز)");
-    else if (ownState === "failed") status("❌ تعذّر النسخ التلقائي آخر مرة — تأكد إن رابط Drive أو Mega عام (أي شخص لديه الرابط)، ثم فعّل الخيار واحفظ للمحاولة مجدداً، أو ارفع الملف من الجهاز.", "bad");
+    if (ownState === "auto") status("⏳ جارٍ نسخ هذه الحلقة إلى سيرفر أويبو… (ستظهر في الموقع تلقائياً عند جاهزيتها)");
+    else if (ownState === "failed") status("❌ تعذّر النسخ التلقائي في المرة الأخيرة — تأكد من أن رابط Drive أو Mega عام (أي شخص لديه الرابط)، ثم فعّل الخيار واحفظ للمحاولة مجدداً، أو ارفع الملف من الجهاز.", "bad");
     else if (!$("#vid-fetch").hidden) return;
     else status("");
   }
@@ -260,7 +260,7 @@
     const u = `https://github.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/releases/new?tag=${encodeURIComponent(tagOf())}&title=${encodeURIComponent(title)}&prerelease=1&body=${encodeURIComponent("ملف المشاهدة المباشرة على موقع أويبو — لا تحذفه.")}`;
     window.open(u, "_blank", "noopener");
     $("#vid-fetch").hidden = false;
-    status(`<b>بالصفحة اللي انفتحت:</b><ol><li>اضغط <b>Attach binaries</b> واختر ملف الحلقة (MP4 — أقل من 2 جيجا).</li><li>انتظر يكمل الرفع، ثم اضغط <b>Publish release</b>.</li><li>ارجع هنا — الرابط ينجلب تلقائياً (أو اضغط «جلب الرابط»).</li></ol>`);
+    status(`<b>في الصفحة التي فُتحت:</b><ol><li>اضغط <b>Attach binaries</b> واختر ملف الحلقة (MP4 — أقل من 2 جيجابايت).</li><li>انتظر حتى يكتمل الرفع، ثم اضغط <b>Publish release</b>.</li><li>عُد إلى هنا — سيُجلب الرابط تلقائياً (أو اضغط «جلب الرابط»).</li></ol>`);
     watchUpload();
   });
   let upTimer = 0;
@@ -276,17 +276,17 @@
     try {
       const rel = await gh.req(`/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/releases/tags/${encodeURIComponent(tagOf())}?t=${Date.now()}`, { cache: "no-store" });
       const asset = (rel.assets || []).filter((x) => /\.(mp4|m4v|webm|mov)$/i.test(x.name) && x.state === "uploaded").sort((x, y) => y.size - x.size)[0];
-      if (!asset) { if (!quiet) status("الإصدار موجود بس ما بيه ملف فيديو (mp4) لحد الآن — تأكد إن الرفع كمل.", "bad"); return; }
+      if (!asset) { if (!quiet) status("الإصدار موجود، لكنه لا يحتوي على ملف فيديو (mp4) حتى الآن — تأكد من اكتمال الرفع.", "bad"); return; }
       clearInterval(upTimer);
       F("video").value = asset.browser_download_url;
       $("#vid-fetch").hidden = true;
-      status(`✓ تم جلب الرابط: <b dir="ltr">${esc(asset.name)}</b> (${Math.round(asset.size / 1048576)} ميغا) — اضغط «نشر».`, "ok");
+      status(`✓ تم جلب الرابط: <b dir="ltr">${esc(asset.name)}</b> (${Math.round(asset.size / 1048576)} ميغابايت) — اضغط «نشر».`, "ok");
       $("#mirror-wrap").hidden = true; $(".own-or", form).hidden = true;
       update();
       if (quiet) A.toast("تم جلب رابط سيرفر أويبو ✓", "success");
     } catch (e) {
       if (quiet) return;
-      status(e.status === 404 ? "ما لقيت الإصدار بعد — تأكد إنك ضغطت <b>Publish release</b> بعد ما كمل الرفع." : "تعذّر الجلب: " + esc(ghError(e)), "bad");
+      status(e.status === 404 ? "لم يُعثر على الإصدار بعد — تأكد من أنك ضغطت <b>Publish release</b> بعد اكتمال الرفع." : "تعذّر الجلب: " + esc(ghError(e)), "bad");
     }
   }
 
@@ -346,12 +346,12 @@
     if (kind === "manga" && !o.reader) errs.push("رابط القارئ مطلوب");
     const own = /^https?:/.test(o.video || "");
     if (kind !== "manga" && !own && !o.drive && !o.mega && !(o.servers || []).length) errs.push("أضف رابطاً مباشراً أو Drive أو Mega أو سيرفر واحد على الأقل");
-    if (kind !== "manga" && F("mirror").checked && !own && !mirrorSource(o.drive, o.mega, o.downloads)) warns.push("النسخ التلقائي لسيرفر أويبو يحتاج رابط Drive أو Mega");
-    if (own && !A.isDirect(o.video)) warns.push("الرابط المباشر المفروض ينتهي بـ ‎.mp4 أو ‎.m3u8 — روابط صفحات المشاركة لا تشتغل على المشغّل الخاص");
-    if (o.drive && !/drive\.google\.com\/(file\/d\/|open\?id=)/.test(o.drive)) warns.push("رابط Drive غير معتاد (المفروض يحتوي drive.google.com/file/d/)");
-    if (o.mega && !/mega\.nz\/(file|embed)\//.test(o.mega)) warns.push("رابط Mega المفروض يكون بصيغة mega.nz/file/…");
+    if (kind !== "manga" && F("mirror").checked && !own && !mirrorSource(o.drive, o.mega, o.downloads)) warns.push("يتطلب النسخ التلقائي إلى سيرفر أويبو رابط Drive أو Mega");
+    if (own && !A.isDirect(o.video)) warns.push("يُفترض أن ينتهي الرابط المباشر بـ ‎.mp4 أو ‎.m3u8 — روابط صفحات المشاركة لا تعمل على المشغّل الخاص");
+    if (o.drive && !/drive\.google\.com\/(file\/d\/|open\?id=)/.test(o.drive)) warns.push("رابط Drive غير معتاد (يُفترض أن يحتوي على drive.google.com/file/d/)");
+    if (o.mega && !/mega\.nz\/(file|embed)\//.test(o.mega)) warns.push("يُفترض أن يكون رابط Mega بصيغة mega.nz/file/…");
     ["poster", "video", "drive", "mega", "raw", "sub", "reader", "trailer"].forEach((k) => { if (o[k] && !(k === "video" && /^(auto|failed)$/.test(o[k])) && !/^https?:\/\//.test(o[k]) && !(k === "poster" && /^assets\//.test(o[k]))) errs.push(`الرابط في «${k}» يجب أن يبدأ بـ https://`); });
-    if (kind !== "manga" && !o.poster) warns.push("ما في صورة — يُفضّل إضافة صورة للحلقة");
+    if (kind !== "manga" && !o.poster) warns.push("لا توجد صورة — يُفضّل إضافة صورة للحلقة");
     return { errs, warns };
   }
 
@@ -367,7 +367,7 @@
     const btn = $("#publish-btn");
     btn.disabled = !!errs.length || !me;
     if (g.publish) g.publish.update({ disabled: !!errs.length || !me, label: editing ? "حفظ التعديلات" : "نشر" });
-    $("#publish-hint").textContent = !me ? "اربط اللوحة بـ GitHub أولاً (بالأعلى)" : errs.length ? "أكمل الحقول المطلوبة" : editing ? `سيتم حفظ التعديلات على ${KIND_AR[kind]} ${o.id}` : `سيتم نشر ${KIND_AR[kind]} ${o.id} في الموقع`;
+    $("#publish-hint").textContent = !me ? "اربط اللوحة بـ GitHub أولاً (في الأعلى)" : errs.length ? "أكمل الحقول المطلوبة" : editing ? `سيتم حفظ التعديلات على ${KIND_AR[kind]} ${o.id}` : `سيتم نشر ${KIND_AR[kind]} ${o.id} في الموقع`;
   }
   form.addEventListener("input", update);
   form.addEventListener("change", update);
@@ -450,8 +450,8 @@
   function announce(r) {
     const url = (r.k === "manga" ? "read.html?id=" : "watch.html?id=") + encodeURIComponent(r.o.id);
     window.LG.toast.success(r.edited ? "تم حفظ التعديلات" : "تم النشر بنجاح", { description: `${KIND_AR[r.k]} ${r.o.id}${r.o.title ? " — " + r.o.title : ""}`, action: { label: "فتح", onAction: () => window.open(url, "_blank", "noopener") } });
-    if (r.o.video === "auto") window.LG.toast.info("سيرفر أويبو: بدأ نسخ الحلقة", { description: "تجهز خلال 10–30 دقيقة وتظهر بالموقع تلقائياً." });
-    window.LG.toast.promise(waitLive(r.o, r.edited, FILES[r.k]), { loading: "جاري تحديث الموقع… (أقل من دقيقتين عادةً)", success: "ظهرت الآن على الموقع للجميع 🎉", error: "تم الحفظ على GitHub ✓ — إذا ما ظهرت، شيّك تبويب Actions" });
+    if (r.o.video === "auto") window.LG.toast.info("سيرفر أويبو: بدأ نسخ الحلقة", { description: "تكون جاهزة خلال 10–30 دقيقة وتظهر في الموقع تلقائياً." });
+    window.LG.toast.promise(waitLive(r.o, r.edited, FILES[r.k]), { loading: "جاري تحديث الموقع… (أقل من دقيقتين عادةً)", success: "ظهرت الآن على الموقع للجميع 🎉", error: "تم الحفظ على GitHub ✓ — إن لم تظهر، راجع تبويب Actions" });
     setTimeout(() => { if (!editing || r.edited) { resetForm(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, 2600);
   }
   function waitLive(o, edited, file) {
@@ -476,7 +476,7 @@
     $("#done-body").innerHTML = `<div style="font-size:56px;line-height:1">✅</div>
       <h2 style="font-size:24px;margin:10px 0 6px">${edited ? "تم حفظ التعديلات" : "تم النشر بنجاح"}</h2>
       <p style="color:var(--text-2)">${KIND_AR[kind]} <b>${esc(o.id)}</b>${o.title ? ` — ${esc(o.title)}` : ""}</p>
-      ${o.video === "auto" ? `<p class="hint">⏳ سيرفر أويبو: جاري نسخ الحلقة (10–30 دقيقة) — تظهر بالموقع تلقائياً.</p>` : ""}
+      ${o.video === "auto" ? `<p class="hint">⏳ سيرفر أويبو: جارٍ نسخ الحلقة (10–30 دقيقة) — ستظهر في الموقع تلقائياً.</p>` : ""}
       <div class="live" id="live"><span class="spinner" style="width:18px;height:18px;border-width:2px"></span> جاري تحديث الموقع… (عادةً أقل من دقيقتين)</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px">
         <a class="btn btn-primary" href="${url}" target="_blank" rel="noopener">${icon("external")} فتح في الموقع</a>
@@ -495,7 +495,7 @@
           const l = $("#live"); if (l) l.innerHTML = `<span style="color:var(--c-success)">🎉 ظهرت الآن على الموقع للجميع!</span>`;
         }
       } catch (e) {}
-      if (Date.now() - started > 5 * 60e3) { clearInterval(pollTimer); const l = $("#live"); if (l) l.innerHTML = "تم الحفظ على GitHub ✓ — إذا ما ظهرت بعد، تأكد من تبويب Actions في GitHub."; }
+      if (Date.now() - started > 5 * 60e3) { clearInterval(pollTimer); const l = $("#live"); if (l) l.innerHTML = "تم الحفظ على GitHub ✓ — إن لم تظهر بعد، راجع تبويب Actions في GitHub."; }
     }, 8000);
   }
   $("#done").addEventListener("click", (e) => { if (e.target.id === "done" || e.target.closest("[data-close-done]")) $("#done").hidden = true; });
@@ -605,7 +605,7 @@
     if (!me) return A.toast("اربط اللوحة بـ GitHub أولاً");
     const btn = $("#banner-save");
     const ve = BF("voteEndpoint").value.trim();
-    if (ve && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ve)) return A.toast("رابط خادم التصويت لازم يكون بهذا الشكل: https://script.google.com/macros/s/…/exec", "warning");
+    if (ve && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ve)) return A.toast("يجب أن يكون رابط خادم التصويت بهذا الشكل: https://script.google.com/macros/s/…/exec", "warning");
     btn.disabled = true;
     try {
       siteCfg = await commitJSON("site", (s) => {
@@ -675,7 +675,7 @@
     const box = $("#stats-out");
     if (statsBusy || (!force && Date.now() - statsAt < 60e3 && box.dataset.ok)) return;
     if (!cfg.token) { box.innerHTML = `<div class="chk warn">اربط اللوحة بـ GitHub أولاً (من تبويب «نشر جديد») — الإحصائيات محمية بنفس المفتاح.</div>`; return; }
-    if (!A.apiReady()) { box.innerHTML = `<div class="chk warn">ما اكو رابط «خادم أويبو» بملف data/site.json.</div>`; return; }
+    if (!A.apiReady()) { box.innerHTML = `<div class="chk warn">لا يوجد رابط «خادم أويبو» في ملف data/site.json.</div>`; return; }
     statsBusy = true;
     box.innerHTML = '<div class="spinner"></div>';
     try {
@@ -695,20 +695,20 @@
         <div class="st-grid">
           ${card(fmt(todayRow.v), "زوار اليوم")}${card(fmt(week), "زيارات آخر 7 أيام")}${card(fmt(todayRow.w), "مشاهدات اليوم")}
           ${card(fmt(T.views), "كل المشاهدات")}${card(fmt(T.fresh), "زوار جدد (أول مرة)")}${card(fmt(T.ratings), "تقييمات")}
-          ${card(fmt(T.subs), "مشتركين بالإشعارات")}${card(fmt(T.syncUsers), "حسابات مزامنة")}${card(fmt(T.votes), "أصوات المسابقة")}
+          ${card(fmt(T.subs), "المشتركون في الإشعارات")}${card(fmt(T.syncUsers), "حسابات مزامنة")}${card(fmt(T.votes), "أصوات المسابقة")}
         </div>
         <h3 style="margin:22px 0 4px;font-size:16px">الزوار آخر 30 يوم</h3>
         <div class="st-chart">${days.map((d) => `<i style="--h:${Math.round((d.v / max) * 100)}%" data-t="${esc(d.lbl)}: ${d.v} زائر • ${d.w} مشاهدة"></i>`).join("")}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:22px">
-          <div><h3 style="margin-bottom:8px;font-size:16px">🔥 الأكثر مشاهدة</h3>${(r.top || []).length ? `<ol class="st-list">${r.top.map(([k, n]) => `<li><span>${nm(k)}</span><b>${fmt(n)}</b></li>`).join("")}</ol>` : `<p class="hint">لسه ما اكو مشاهدات مسجّلة.</p>`}</div>
-          <div><h3 style="margin-bottom:8px;font-size:16px">⭐ الأعلى تقييماً</h3>${(r.rated || []).length ? `<ol class="st-list">${r.rated.map(([k, avg, n]) => `<li><span>${nm(k)}</span><b>${avg.toFixed(1)}★ <small style="color:var(--text-3)">(${n})</small></b></li>`).join("")}</ol>` : `<p class="hint">لسه ما اكو تقييمات.</p>`}</div>
+          <div><h3 style="margin-bottom:8px;font-size:16px">🔥 الأكثر مشاهدة</h3>${(r.top || []).length ? `<ol class="st-list">${r.top.map(([k, n]) => `<li><span>${nm(k)}</span><b>${fmt(n)}</b></li>`).join("")}</ol>` : `<p class="hint">لا توجد مشاهدات مسجّلة بعد.</p>`}</div>
+          <div><h3 style="margin-bottom:8px;font-size:16px">⭐ الأعلى تقييماً</h3>${(r.rated || []).length ? `<ol class="st-list">${r.rated.map(([k, avg, n]) => `<li><span>${nm(k)}</span><b>${avg.toFixed(1)}★ <small style="color:var(--text-3)">(${n})</small></b></li>`).join("")}</ol>` : `<p class="hint">لا توجد تقييمات بعد.</p>`}</div>
         </div>
         <div style="margin-top:16px"><button class="btn btn-sm" type="button" id="stats-refresh">↻ تحديث</button></div>`;
       $("#stats-refresh").onclick = () => renderSiteStats(true);
       box.dataset.ok = "1"; statsAt = Date.now();
     } catch (e) {
       const m = String(e.message || "");
-      box.innerHTML = `<div class="chk bad">${m === "old-server" ? "خادم أويبو قديم — الصق الكود الجديد (server/vote/Code.gs) بـ Apps Script وسوّي New version." : m === "auth" ? "الخادم ما قبل مفتاح GitHub — تأكد إن المفتاح عنده صلاحية الكتابة على المستودع." : "تعذّر جلب الإحصائيات — تأكد من الإنترنت وحاول مرة ثانية."}</div><div style="margin-top:12px"><button class="btn btn-sm" type="button" id="stats-refresh">↻ حاول مرة ثانية</button></div>`;
+      box.innerHTML = `<div class="chk bad">${m === "old-server" ? "خادم أويبو قديم — الصق الكود الجديد (server/vote/Code.gs) في Apps Script وأنشئ نسخة جديدة (New version)." : m === "auth" ? "رفض الخادم مفتاح GitHub — تأكد من أن المفتاح يملك صلاحية الكتابة على المستودع." : "تعذّر جلب الإحصائيات — تأكد من الاتصال بالإنترنت وحاول مرة أخرى."}</div><div style="margin-top:12px"><button class="btn btn-sm" type="button" id="stats-refresh">↻ حاول مرة ثانية</button></div>`;
       $("#stats-refresh").onclick = () => renderSiteStats(true);
     } finally { statsBusy = false; }
   }
@@ -731,16 +731,16 @@
     const credLabel = F("defaultCredits").closest("label");
     g.credits = LG.checkbox(shadow(credLabel), { checked: F("defaultCredits").checked, label: "استخدم الطاقم الافتراضي للفريق", onChange: (v) => { F("defaultCredits").checked = v; fire(F("defaultCredits")); } });
     const mirLabel = $("#mirror-wrap");
-    g.mirror = LG.checkbox(shadow($("label", mirLabel)), { checked: F("mirror").checked, label: "انسخ الحلقة تلقائياً لسيرفر أويبو من Drive أو Mega", onChange: (v) => { F("mirror").checked = v; fire(F("mirror")); } });
+    g.mirror = LG.checkbox(shadow($("label", mirLabel)), { checked: F("mirror").checked, label: "انسخ الحلقة تلقائياً إلى سيرفر أويبو من Drive أو Mega", onChange: (v) => { F("mirror").checked = v; fire(F("mirror")); } });
     const pubHost = document.createElement("div"); pubHost.className = "lg-publish"; $("#publish-btn").after(pubHost); $("#publish-btn").hidden = true;
-    g.publish = LG.action(pubHost, { label: editing ? "حفظ التعديلات" : "نشر", pendingLabel: "جاري النشر", successLabel: "تم النشر", errorLabel: "ما تم النشر — اضغط للمحاولة", material: "tinted", className: "bg-[#2f6bff] text-white" + (A.narrow(560) ? " w-full" : ""), size: "lg", resetAfter: 2400, disabled: $("#publish-btn").disabled, onAction: async () => announce(await publish()) });
+    g.publish = LG.action(pubHost, { label: editing ? "حفظ التعديلات" : "نشر", pendingLabel: "جاري النشر", successLabel: "تم النشر", errorLabel: "لم يتم النشر — اضغط لإعادة المحاولة", material: "tinted", className: "bg-[#2f6bff] text-white" + (A.narrow(560) ? " w-full" : ""), size: "lg", resetAfter: 2400, disabled: $("#publish-btn").disabled, onAction: async () => announce(await publish()) });
     g.mkinds = LG.tabs($("#manage-kinds"), { ariaLabel: "نوع المنشور", size: "md", value: mKind, options: [{ value: "episode", label: "الحلقات" }, { value: "movie", label: "الأفلام" }, { value: "manga", label: "المانجا" }], onChange: (v) => { mKind = v; renderManage(); } });
     const mq = shadow($("#manage-q"), $("#manage-q").closest("label"));
     LG.input(mq, { placeholder: "ابحث بالرقم أو الاسم…", ariaLabel: "بحث في المنشور", start: icon("search"), size: "md", clearLabel: "مسح", onChange: (v) => { $("#manage-q").value = v; renderManage(); } });
     const showLabel = BF("show").closest("label");
     g.show = LG.toggle(shadow(showLabel), { checked: BF("show").checked, label: "إظهار البانر في الصفحة الرئيسية", onChange: (v) => { BF("show").checked = v; } });
     const saveHost = document.createElement("div"); $("#banner-save").after(saveHost); $("#banner-save").hidden = true;
-    LG.action(saveHost, { label: "حفظ البانر", pendingLabel: "جاري الحفظ", successLabel: "تم الحفظ", errorLabel: "ما تم الحفظ — اضغط للمحاولة", material: "tinted", className: "bg-[#2f6bff] text-white", size: "lg", resetAfter: 2400, onAction: saveBanner, onError: (er) => { if (er && er.message !== "offline") A.toast("فشل الحفظ: " + ghError(er), "error"); } });
+    LG.action(saveHost, { label: "حفظ البانر", pendingLabel: "جاري الحفظ", successLabel: "تم الحفظ", errorLabel: "لم يتم الحفظ — اضغط لإعادة المحاولة", material: "tinted", className: "bg-[#2f6bff] text-white", size: "lg", resetAfter: 2400, onAction: saveBanner, onError: (er) => { if (er && er.message !== "offline") A.toast("فشل الحفظ: " + ghError(er), "error"); } });
     const chk = document.createElement("div"); $("#check-live").after(chk); $("#check-live").hidden = true;
     LG.button(chk, { label: "افحص الآن", icon: icon("check"), iconPosition: "start", material: "tinted", className: "bg-[#2f6bff] text-white", size: "md", onClick: runCheck });
     update();

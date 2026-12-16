@@ -1,6 +1,6 @@
 /* مسابقة أفضل فيلم للمحقق كونان — صفحة التصويت (Vote.html)
    الخادم: Google Apps Script (server/vote/Code.gs) ورابطه في data/site.json → endpoints.vote
-   - صوت واحد لكل حساب Google ولكل جهاز (الخادم هو اللي يقرر، مو المتصفح)
+   - صوت واحد لكل حساب Google ولكل جهاز (الخادم هو الذي يقرر، لا المتصفح)
    - النتائج ما تنرسل من الخادم إلا بعد وقت الإعلان */
 (async function () {
   "use strict";
@@ -142,7 +142,7 @@
   function renderHero() {
     const p = phase();
     const chip = $("#vh-chip");
-    const label = { open: "التصويت مفتوح الآن", soon: "التصويت يبدأ قريباً", counting: "انتهى التصويت — نجهّز النتائج", results: "النتائج النهائية" }[p];
+    const label = { open: "التصويت مفتوح الآن", soon: "التصويت يبدأ قريباً", counting: "انتهى التصويت — جارٍ تجهيز النتائج", results: "النتائج النهائية" }[p];
     chip.className = "vh-chip is-" + p;
     chip.innerHTML = `<span class="pulse"></span>${label}`;
     $("#cd-title").textContent = p === "soon" && now() < S.startAt ? "يبدأ التصويت بعد" : p === "results" ? "انتهى التصويت" : "تُعلن النتائج بعد";
@@ -253,10 +253,10 @@
       html = `<div class="mine-in">
         <img class="mine-poster" src="${esc(m.poster)}" alt="">
         <div class="mine-text"><span class="mine-eyebrow">تم تسجيل صوتك ✓</span><b>الفيلم ${m.n}: ${esc(m.title)}</b>
-          <p>شكراً لمشاركتك! ${p === "results" ? "النتائج صارت متاحة." : `تُعلن النتائج ${esc(fmtWhen(S.endAt))}.`} ادعُ أصدقاءك يصوّتون لفيلمهم المفضل.</p>
+          <p>شكراً لمشاركتك! ${p === "results" ? "النتائج متاحة الآن." : `تُعلن النتائج ${esc(fmtWhen(S.endAt))}.`} ادعُ أصدقاءك للتصويت لفيلمهم المفضل.</p>
           <div class="mine-actions"><span class="lg-slot" data-slot="share"><button class="btn" type="button">${icon("share")} شارك المسابقة</button></span></div></div></div>`;
     } else if (p === "soon") {
-      html = `<div class="mine-in is-note"><div class="mine-text"><span class="mine-eyebrow">قريباً</span><b>التصويت يفتح ${S.startAt > now() ? esc(fmtWhen(S.startAt)) : "خلال وقت قصير"}</b><p>تقدر تتصفح الأفلام هسه وتختار مفضّلك، وأول ما يفتح التصويت تأكد صوتك.</p></div></div>`;
+      html = `<div class="mine-in is-note"><div class="mine-text"><span class="mine-eyebrow">قريباً</span><b>التصويت يفتح ${S.startAt > now() ? esc(fmtWhen(S.startAt)) : "خلال وقت قصير"}</b><p>يمكنك تصفّح الأفلام الآن واختيار فيلمك المفضل، وفور فتح التصويت أكّد صوتك.</p></div></div>`;
     } else if (p === "open") {
       html = `<div class="mine-in is-note"><div class="mine-text"><span class="mine-eyebrow">كيف أصوّت؟</span><b>اختر فيلمك المفضل من الـ ${MOVIES.length} فيلم، ثم ${S.status && S.status.mode === "google" ? "سجّل دخولك بحساب Google و" : ""}اسحب زر التأكيد.</b><p>صوت واحد فقط لكل شخص ولا يمكن تغييره بعد التأكيد — فاختر بعناية 😉</p></div></div>`;
     }
@@ -301,7 +301,7 @@
       <div class="dock-act">${needLogin
         ? `<span class="lg-slot" data-slot="login"><button class="btn btn-primary g-btn" type="button">${GOOGLE} سجّل دخولك بـ Google للتصويت</button></span>`
         : `<span class="lg-slot" data-slot="slide"><button class="btn btn-primary" type="button">أكّد صوتك</button></span>`}</div>
-      </div>${needLogin ? '<p class="dock-hint">نستخدم حساب Google فقط حتى يكون لكل شخص صوت واحد — ما نشوف بريدك ولا نحفظه.</p>' : ""}</div>`;
+      </div>${needLogin ? '<p class="dock-hint">نستخدم حساب Google فقط لضمان صوت واحد لكل شخص — لا نطّلع على بريدك ولا نحفظه.</p>' : ""}</div>`;
     $(".dock-x", dock).addEventListener("click", () => select(S.selected));
     const loginBtn = $('[data-slot="login"] button', dock);
     if (loginBtn) loginBtn.addEventListener("click", login);
@@ -312,7 +312,7 @@
       const l = $('[data-slot="login"]', dock);
       if (l) island("button", l, { label: "سجّل دخولك بـ Google للتصويت", icon: GOOGLE, iconPosition: "start", material: "tinted", size: "lg", className: "w-full bg-[#2f6bff] text-white", onClick: login });
       const s = $('[data-slot="slide"]', dock);
-      if (s) island("slide", s, { label: "اسحب لتأكيد صوتك", pendingLabel: "نسجّل صوتك…", successLabel: "تم التصويت!", errorLabel: "لم يُسجَّل — حاول مرة ثانية", size: "lg", fillClassName: GOLD_FILL, hint: true, className: "w-full", onConfirm: castVote, onError: () => {} });
+      if (s) island("slide", s, { label: "اسحب لتأكيد صوتك", pendingLabel: "جارٍ تسجيل صوتك…", successLabel: "تم التصويت!", errorLabel: "لم يُسجَّل — حاول مرة أخرى", size: "lg", fillClassName: GOLD_FILL, hint: true, className: "w-full", onConfirm: castVote, onError: () => {} });
       island("card", $(".dock-card", dock), { live: true, className: "w-full rounded-[30px] p-0" });
     });
   }
@@ -336,8 +336,8 @@
     const cid = S.status && S.status.clientId;
     if (!cid) return;
     if (!tokenClient) {
-      A.toast("لحظة… نجهّز تسجيل الدخول", "info");
-      loadGIS().then(() => A.toast("اضغط الزر مرة ثانية لتسجيل الدخول", "info")).catch(() => A.toast("تعذّر تحميل تسجيل دخول Google — تأكد من الإنترنت أو افتح الصفحة بمتصفح Safari/Chrome", "error"));
+      A.toast("لحظة… جارٍ تجهيز تسجيل الدخول", "info");
+      loadGIS().then(() => A.toast("اضغط الزر مرة أخرى لتسجيل الدخول", "info")).catch(() => A.toast("تعذّر تحميل تسجيل دخول Google — تأكد من الإنترنت أو افتح الصفحة في متصفح Safari/Chrome", "error"));
       return;
     }
     tokenClient.requestAccessToken({ prompt: "" });
@@ -349,14 +349,14 @@
       client_id: cid,
       scope: "openid",
       callback: (resp) => {
-        if (!resp || resp.error || !resp.access_token) { A.toast("ما تم تسجيل الدخول — حاول مرة ثانية", "warning"); return; }
+        if (!resp || resp.error || !resp.access_token) { A.toast("لم يتم تسجيل الدخول — حاول مرة أخرى", "warning"); return; }
         S.token = resp.access_token;
-        A.toast("تم تسجيل الدخول ✓ — هسه اسحب لتأكيد صوتك", "success");
+        A.toast("تم تسجيل الدخول ✓ — اسحب الآن لتأكيد صوتك", "success");
         renderDock();
       },
       error_callback: (err) => {
         const t = err && err.type;
-        A.toast(t === "popup_failed_to_open" ? "المتصفح منع نافذة Google — اسمح بالنوافذ المنبثقة أو افتح الصفحة بمتصفح Safari/Chrome" : "تم إلغاء تسجيل الدخول", "warning");
+        A.toast(t === "popup_failed_to_open" ? "المتصفح منع نافذة Google — اسمح بالنوافذ المنبثقة أو افتح الصفحة في متصفح Safari/Chrome" : "تم إلغاء تسجيل الدخول", "warning");
       },
     });
   }
@@ -369,7 +369,7 @@
     try {
       res = await api({ a: "vote", movie: n, d: deviceId, token: S.token || undefined });
     } catch (e) {
-      A.toast("تعذّر الاتصال بخادم التصويت — تأكد من الإنترنت وحاول مرة ثانية", "error");
+      A.toast("تعذّر الاتصال بخادم التصويت — تأكد من الاتصال بالإنترنت وحاول مرة أخرى", "error");
       throw e;
     }
     if (res && res.ok) {
@@ -384,13 +384,13 @@
     const err = (res && res.error) || "bad";
     if (err === "already" || err === "device") {
       remember(res.movie);
-      A.toast(err === "already" ? `هذا الحساب صوّت قبل للفيلم ${res.movie} — صوت واحد لكل شخص` : `هذا الجهاز صوّت قبل للفيلم ${res.movie} — صوت واحد لكل شخص`, "warning");
+      A.toast(err === "already" ? `سبق لهذا الحساب التصويت للفيلم ${res.movie} — صوت واحد لكل شخص` : `سبق لهذا الجهاز التصويت للفيلم ${res.movie} — صوت واحد لكل شخص`, "warning");
       setTimeout(render, 900);
       throw new Error(err);
     }
-    if (err === "auth") { S.token = null; A.toast("انتهت صلاحية تسجيل الدخول — سجّل دخولك مرة ثانية", "warning"); setTimeout(renderDock, 900); throw new Error(err); }
+    if (err === "auth") { S.token = null; A.toast("انتهت صلاحية تسجيل الدخول — سجّل دخولك مرة أخرى", "warning"); setTimeout(renderDock, 900); throw new Error(err); }
     if (err === "closed" || err === "notyet") { A.toast(err === "closed" ? "انتهى وقت التصويت" : "التصويت لم يبدأ بعد", "warning"); await refresh(); setTimeout(render, 900); throw new Error(err); }
-    A.toast("حدث خطأ — حاول مرة ثانية", "error");
+    A.toast("حدث خطأ — حاول مرة أخرى", "error");
     throw new Error(err);
   }
   function celebrate() {
@@ -459,15 +459,15 @@
         } else {
           box.innerHTML = `<div class="locked"><div class="locked-card"><div class="locked-in">
             <span class="locked-ico">🔒</span><h2>النتائج مخفية حتى الإعلان</h2>
-            <p>ما أحد يقدر يشوف النتائج قبل الوقت — ولا حتى الفريق من الموقع 😄<br>تُعلن ${esc(fmtWhen(S.endAt))}.</p>
-            <p class="locked-total">صوّت لحد الآن <b>${(S.status && S.status.total) || 0}</b> شخص</p></div></div></div>`;
+            <p>لا يمكن لأحد الاطلاع على النتائج قبل موعدها — ولا حتى الفريق نفسه 😄<br>تُعلن ${esc(fmtWhen(S.endAt))}.</p>
+            <p class="locked-total">عدد المصوّتين حتى الآن: <b>${(S.status && S.status.total) || 0}</b></p></div></div></div>`;
           A.glass(() => island("card", $(".locked-card", box), { className: "w-full rounded-[30px] p-0" }));
         }
       }
     }
     if (S.tab === "prev" && !$("#pane-prev").dataset.done) {
       $("#pane-prev").dataset.done = "1";
-      renderResults($("#pane-prev"), V.previous.votes, { title: V.previous.title, note: "النتائج النهائية للتصويت السابق قبل نزول فيلم «ملاك الطريق السريع الساقط»." });
+      renderResults($("#pane-prev"), V.previous.votes, { title: V.previous.title, note: "النتائج النهائية للتصويت السابق قبل صدور فيلم «ملاك الطريق السريع الساقط»." });
     }
   }
 
