@@ -1,6 +1,16 @@
 {
  "items": [
   {
+   "k": "episode:1224",
+   "kind": "episode",
+   "id": "1224",
+   "label": "الحلقة 1224",
+   "title": "جريمة قتل في جزيرة ميسوهيتو - التحقيق",
+   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1224",
+   "image": "https://aoibu.github.io/Aoibu/assets/thumbs/episode-1224-720.webp?v=e5b9cb83",
+   "date": "2026-12-20"
+  },
+  {
    "k": "episode:1223",
    "kind": "episode",
    "id": "1223",
@@ -89,16 +99,6 @@
    "url": "https://aoibu.github.io/Aoibu/watch.html?id=1216",
    "image": "",
    "date": "2026-10-11"
-  },
-  {
-   "k": "episode:1215",
-   "kind": "episode",
-   "id": "1215",
-   "label": "الحلقة 1215",
-   "title": "العرض الأخير القرمزي - العرض قبل الأخير",
-   "url": "https://aoibu.github.io/Aoibu/watch.html?id=1215",
-   "image": "",
-   "date": "2026-10-04"
   }
  ]
 }

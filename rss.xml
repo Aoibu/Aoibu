@@ -6,7 +6,15 @@
   <description>مكتبة فريق اويبو للترجمة: شاهد حلقات وأفلام المحقق كونان مترجمة للعربية بجودة عالية، واقرأ فصول المانجا.</description>
   <language>ar</language>
   <atom:link href="https://aoibu.github.io/Aoibu/rss.xml" rel="self" type="application/rss+xml" />
-  <lastBuildDate>Sun, 13 Dec 2026 12:00:00 GMT</lastBuildDate>
+  <lastBuildDate>Sun, 20 Dec 2026 12:00:00 GMT</lastBuildDate>
+  <item>
+    <title>الحلقة 1224 — جريمة قتل في جزيرة ميسوهيتو - التحقيق</title>
+    <link>https://aoibu.github.io/Aoibu/watch.html?id=1224</link>
+    <guid isPermaLink="true">https://aoibu.github.io/Aoibu/watch.html?id=1224</guid>
+    <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+    <description>الحلقة 1224 (فلر) من المحقق كونان مترجمة للعربية — فريق اويبو.</description>
+    <enclosure url="assets/posters/episode-1224-mxvyztxz.webp" type="image/jpeg" length="0" />
+  </item>
   <item>
     <title>الحلقة 1223 — جريمة قتل في جزيرة ميسوهيتو - الوقوع!</title>
     <link>https://aoibu.github.io/Aoibu/watch.html?id=1223</link>
@@ -224,14 +232,6 @@
     <pubDate>Sat, 04 Apr 2026 12:00:00 GMT</pubDate>
     <description>ذهبتُ برفقة ران-ني تشان والعم كوغورو إلى متحف يعرض فقط الأعمال الفنية التي تتمحور حول ’الأنماط الحلزونية‘، وهناك واجهنا جريمة قتل داخل المتحف! ​وعلى الرغم من أننا هرعنا إلى مسرح الجريمة فور سماع صوت طلقة الرصاص، إلا أن الجاني كان قد اختفى تماماً دون أن يلمحه أحد. ​أثناء فحص المتحف، بدا لي أن المبنى </description>
     <enclosure url="https://i.ibb.co/FkdJJWn4/13412.webp" type="image/jpeg" length="0" />
-  </item>
-  <item>
-    <title>الحلقة 1195 — لغز القصر: قصر المتاهة (الجزء الأول)</title>
-    <link>https://aoibu.github.io/Aoibu/watch.html?id=1195</link>
-    <guid isPermaLink="true">https://aoibu.github.io/Aoibu/watch.html?id=1195</guid>
-    <pubDate>Sun, 29 Mar 2026 12:00:00 GMT</pubDate>
-    <description>لقد ذهبتُ برفقة (ران) والعم (كوجورو) إلى متحف الفنون الذي عرضته (يوكو أوكينو) في التلفاز! المتحف يعرض أعمالاً للفن الحديث موضوعها الأساسي هو 'الأشكال اللولبية'، وحتى مبنى المتحف نفسه يُعتبر من تصميم الفنان صاحب الأعمال! بينما كنا نتجول في أرجاء المتحف برفقة المنسقة، سمعنا فجأة صوت إطلاق نار!؟</description>
-    <enclosure url="https://i.ibb.co/tPZbg2xZ/12522.webp" type="image/jpeg" length="0" />
   </item>
 </channel>
 </rss>
