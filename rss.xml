@@ -6,7 +6,15 @@
   <description>مكتبة فريق اويبو للترجمة: شاهد حلقات وأفلام المحقق كونان مترجمة للعربية بجودة عالية، واقرأ فصول المانجا.</description>
   <language>ar</language>
   <atom:link href="https://aoibu.github.io/Aoibu/rss.xml" rel="self" type="application/rss+xml" />
-  <lastBuildDate>Sun, 20 Dec 2026 12:00:00 GMT</lastBuildDate>
+  <lastBuildDate>Sun, 27 Dec 2026 12:00:00 GMT</lastBuildDate>
+  <item>
+    <title>الحلقة 1225 — جريمة قتل في جزيرة ميسوهيتو - الحل</title>
+    <link>https://aoibu.github.io/Aoibu/watch.html?id=1225</link>
+    <guid isPermaLink="true">https://aoibu.github.io/Aoibu/watch.html?id=1225</guid>
+    <pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+    <description>الحلقة 1225 (فلر) من المحقق كونان مترجمة للعربية — فريق اويبو.</description>
+    <enclosure url="assets/posters/episode-1225-my61bu3h.webp" type="image/jpeg" length="0" />
+  </item>
   <item>
     <title>الحلقة 1224 — جريمة قتل في جزيرة ميسوهيتو - التحقيق</title>
     <link>https://aoibu.github.io/Aoibu/watch.html?id=1224</link>
@@ -224,14 +232,6 @@
     <pubDate>Sun, 12 Apr 2026 12:00:00 GMT</pubDate>
     <description>سمعتُ أن ميتسويهيكو، غينتا، وأيومي-تشان قد وصلهم خبر عن وجود حديقة يأتي إليها ’المقنع يايبا‘ كل صباح! وحين ذهبتُ أنا وهايبرا لاستطلاع الأمر في تلك الحديقة، وجدنا ’المقنع يايبا‘ هناك بالفعل...؟!</description>
     <enclosure url="https://i.ibb.co/hxy9SMLz/14207.png" type="image/jpeg" length="0" />
-  </item>
-  <item>
-    <title>الحلقة 1196 — لغز القصر: قصر المتاهة (الجزء الثاني)</title>
-    <link>https://aoibu.github.io/Aoibu/watch.html?id=1196</link>
-    <guid isPermaLink="true">https://aoibu.github.io/Aoibu/watch.html?id=1196</guid>
-    <pubDate>Sat, 04 Apr 2026 12:00:00 GMT</pubDate>
-    <description>ذهبتُ برفقة ران-ني تشان والعم كوغورو إلى متحف يعرض فقط الأعمال الفنية التي تتمحور حول ’الأنماط الحلزونية‘، وهناك واجهنا جريمة قتل داخل المتحف! ​وعلى الرغم من أننا هرعنا إلى مسرح الجريمة فور سماع صوت طلقة الرصاص، إلا أن الجاني كان قد اختفى تماماً دون أن يلمحه أحد. ​أثناء فحص المتحف، بدا لي أن المبنى </description>
-    <enclosure url="https://i.ibb.co/FkdJJWn4/13412.webp" type="image/jpeg" length="0" />
   </item>
 </channel>
 </rss>
